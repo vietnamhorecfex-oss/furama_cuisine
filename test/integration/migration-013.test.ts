@@ -7,8 +7,8 @@ import { TEST_DATABASE_URL, databaseUrl, migrate, resetDatabase, withClient } fr
 /*
  * Migration 013: Furama's own photographs as static media rows. It only adds:
  * the seeded content still points at 008's files until the content pack
- * repoints it (content-pack.test.ts). After 013 every file of public/assets
- * has exactly one row, measured from the file; a re-run adds nothing; the
+ * repoints it (content-pack.test.ts). After every migration each file of
+ * public/assets has exactly one row, measured from the file; a re-run adds nothing; the
  * runbook's post-check (db/checks/postcheck-013.sql) passes.
  */
 
@@ -31,27 +31,7 @@ describe.skipIf(!TEST_DATABASE_URL)('migration 013: the official photographs (da
   beforeAll(async () => {
     resetDatabase(url, '012_ai_phase9.sql');
     before = (await sql(`SELECT pathname, id::text FROM media ORDER BY pathname`)).rows;
-    migrate(url);
-  });
-
-  it('gives every file of public/assets exactly one row, measured from the file, and nothing else', async () => {
-    // COLLATE "C": byte order, as JS's sort() below. The database's own collation differs between machines
-    // (CI's Postgres put "cuisine-italian.jpg" before "cuisine-italian-pizza.jpg").
-    const media = (
-      await sql(`SELECT storage, url, pathname, content_type, width, height, bytes, blur_data_url, deleted_at FROM media ORDER BY pathname COLLATE "C"`)
-    ).rows;
-    const files = readdirSync(ASSETS).filter((f) => !f.startsWith('.')).sort();
-    expect(media.map((m) => m.pathname)).toEqual(files.map((f) => `/assets/${f}`));
-    for (const m of media) {
-      const bytes = new Uint8Array(readFileSync(join(process.cwd(), 'public', m.pathname)));
-      const size = imageSize(bytes);
-      expect({ path: m.pathname, storage: m.storage, url: m.url, type: m.content_type, w: m.width, h: m.height, bytes: m.bytes }).toEqual({
-        path: m.pathname, storage: 'static', url: m.pathname, type: size?.contentType, w: size?.width, h: size?.height, bytes: bytes.length,
-      });
-      expect(jpegIsRotated(bytes)).toBe(false);
-      expect(m.blur_data_url).toBeNull();
-      expect(m.deleted_at).toBeNull();
-    }
+    migrate(url, '013_official_photos.sql');
   });
 
   it('only adds: 008’s rows keep their ids, and nothing points at the new files yet', async () => {
@@ -104,5 +84,26 @@ describe.skipIf(!TEST_DATABASE_URL)('migration 013: the official photographs (da
     await sql(readFileSync(FILE, 'utf8'));
     expect(await count()).toEqual(once);
     expect((await checks('db/checks/postcheck-013.sql')).filter((r) => !r.ok)).toEqual([]);
+  });
+
+  it('gives every file of public/assets exactly one row, measured from the file, and nothing else, once every later migration has added its own', async () => {
+    migrate(url);
+    // COLLATE "C": byte order, as JS's sort() below. The database's own collation differs between machines
+    // (CI's Postgres put "cuisine-italian.jpg" before "cuisine-italian-pizza.jpg").
+    const media = (
+      await sql(`SELECT storage, url, pathname, content_type, width, height, bytes, blur_data_url, deleted_at FROM media ORDER BY pathname COLLATE "C"`)
+    ).rows;
+    const files = readdirSync(ASSETS).filter((f) => !f.startsWith('.')).sort();
+    expect(media.map((m) => m.pathname)).toEqual(files.map((f) => `/assets/${f}`));
+    for (const m of media) {
+      const bytes = new Uint8Array(readFileSync(join(process.cwd(), 'public', m.pathname)));
+      const size = imageSize(bytes);
+      expect({ path: m.pathname, storage: m.storage, url: m.url, type: m.content_type, w: m.width, h: m.height, bytes: m.bytes }).toEqual({
+        path: m.pathname, storage: 'static', url: m.pathname, type: size?.contentType, w: size?.width, h: size?.height, bytes: bytes.length,
+      });
+      expect(jpegIsRotated(bytes)).toBe(false);
+      expect(m.blur_data_url).toBeNull();
+      expect(m.deleted_at).toBeNull();
+    }
   });
 });

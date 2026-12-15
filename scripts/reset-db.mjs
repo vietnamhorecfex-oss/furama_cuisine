@@ -3,6 +3,10 @@
  * Recreates a throwaway database and applies the migrations to it. Extra
  * arguments (e.g. `--until 002_seed_restaurants.sql`) go to migrate.mjs.
  *
+ * `--without-outlets` then takes migration 016's rows out again: the
+ * integration and end-to-end tests are written against the design's 12
+ * restaurants and 4 destinations; migration-016.test.ts covers the rest.
+ *
  * Refuses anything but a local database whose name ends in _test or _ci, so it
  * can never be pointed at Neon by mistake.
  */
@@ -46,7 +50,19 @@ try {
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-execFileSync(process.execPath, [join(root, 'scripts', 'migrate.mjs'), ...process.argv.slice(2)], {
+execFileSync(process.execPath, [join(root, 'scripts', 'migrate.mjs'), ...process.argv.slice(2).filter((a) => a !== '--without-outlets')], {
   stdio: 'inherit',
   env: { ...process.env, DATABASE_URL_UNPOOLED: target },
 });
+
+if (process.argv.includes('--without-outlets')) {
+  const db = new pg.Client({ connectionString: target });
+  await db.connect();
+  try {
+    // The migration numbers its restaurants from 20; the design's are 1 to 12. Their texts, cuisines and periods go with them.
+    await db.query('DELETE FROM restaurants WHERE sort_order >= 20');
+    await db.query(`DELETE FROM destinations WHERE id IN ('riverside', 'saigon')`);
+  } finally {
+    await db.end();
+  }
+}

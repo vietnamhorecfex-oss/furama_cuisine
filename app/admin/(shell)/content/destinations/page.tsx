@@ -54,7 +54,7 @@ function hideWarning(d: DestinationListItem): string | null {
 }
 
 /*
- * Spec §7.2 content/destinations: the cards in their guest order (2–5 shown,
+ * Spec §7.2 content/destinations: the cards in their guest order (2–6 shown,
  * at most one teaser), each card's form and History, the deleted ones to
  * bring back, the order's History, and the section's words (destinations.*).
  */

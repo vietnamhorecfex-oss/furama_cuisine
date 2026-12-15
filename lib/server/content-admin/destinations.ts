@@ -10,7 +10,8 @@ import { localeTexts } from './form-locales';
  * The destinations list (spec §7.2 content/destinations, §6.5 "Destinations
  * 2–5, tối đa 1 thẻ teaser"): the home page's destination cards, and the
  * places the finder, the footer and "More at …" name. Every write goes
- * through makeListEditor: at most 5 shown (R4: fewer than 2 only warns), at
+ * through makeListEditor: at most 6 shown (5 in the spec, 6 since migration 016;
+ * R4: fewer than 2 only warns), at
  * most one teaser shown, a venue has an EN name (phase-6 L7-7: no "More at "
  * or footer line without one), the card's picture live (code rule 2). The id
  * is the slug, typed once (restaurants, closures and recipients point at it).

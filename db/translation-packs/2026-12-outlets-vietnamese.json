@@ -1,0 +1,263 @@
+{
+  "locale": "vi",
+  "note": "Vietnamese for the outlets migration 016 adds. The same rules as 2026-11-vietnamese.json: an item whose English staff have changed since, or that already has a Vietnamese row, is skipped. Restaurant names stay as they are, and so do image alt texts, which are only names.",
+  "items": [
+    {
+      "entity": "destinations",
+      "id": "riverside",
+      "en": {
+        "name": "Indochina Riverside",
+        "card_title_1": "Indochina",
+        "card_title_2": "Riverside",
+        "card_blurb_1": "Thai flavours",
+        "card_blurb_2": "by the Hàn River",
+        "address": "74 Bạch Đằng, Hải Châu, Đà Nẵng"
+      },
+      "vi": {
+        "card_blurb_1": "Hương vị Thái",
+        "card_blurb_2": "bên sông Hàn"
+      }
+    },
+    {
+      "entity": "destinations",
+      "id": "saigon",
+      "en": {
+        "name": "Ho Chi Minh City",
+        "card_title_1": "Ho Chi Minh",
+        "card_title_2": "City",
+        "card_blurb_1": "Sister restaurants",
+        "card_blurb_2": "in the south"
+      },
+      "vi": {
+        "name": "TP. Hồ Chí Minh",
+        "card_title_1": "Thành phố",
+        "card_title_2": "Hồ Chí Minh",
+        "card_blurb_1": "Nhà hàng anh em",
+        "card_blurb_2": "ở phía nam"
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "steak-house-the-fan-resort",
+      "en": {
+        "type_label": "Steak & Wine · Beachfront",
+        "detail_kicker": "Furama Resort Danang · 103–105 Võ Nguyên Giáp, Ngũ Hành Sơn",
+        "story": "The resort’s beachfront steakhouse, and the first of The Fan’s restaurants, where fine food meets art. Prime cuts from the grill, seafood and a wine list, by the sea at Furama Resort Danang. Open for dinner, 18:00–22:00."
+      },
+      "vi": {
+        "type_label": "Bít tết & Rượu vang · Bên biển",
+        "story": "Nhà hàng bít tết bên biển của khu nghỉ dưỡng và là nhà hàng đầu tiên mang tên The Fan, nơi ẩm thực gặp nghệ thuật. Những phần thịt hảo hạng trên bếp nướng, hải sản và rượu vang, ngay cạnh biển tại Furama Resort Danang. Phục vụ bữa tối, 18:00–22:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "steakhouse-the-fan-mm",
+      "en": {
+        "type_label": "Steak & Grill · Ground Floor",
+        "detail_kicker": "Ground floor food court, MM Supercenter · 167 Nguyễn Sinh Sắc, Đà Nẵng",
+        "story": "The Fan’s everyday steakhouse, in the ground-floor food court of MM Supercenter Đà Nẵng. Steaks from the grill for a family lunch, a break from shopping or a company party. Open daily 9:00–22:00."
+      },
+      "vi": {
+        "type_label": "Bít tết & Nướng · Tầng trệt",
+        "detail_kicker": "Khu ẩm thực tầng trệt, MM Supercenter · 167 Nguyễn Sinh Sắc, Đà Nẵng",
+        "story": "Nhà hàng bít tết thường ngày của The Fan, trong khu ẩm thực tầng trệt MM Supercenter Đà Nẵng. Bít tết nướng cho bữa trưa gia đình, một quãng nghỉ khi mua sắm hay tiệc công ty. Mở cửa hằng ngày 9:00–22:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "thai-siam-kitchen-mm",
+      "en": {
+        "type_label": "Thai · 3F",
+        "detail_kicker": "Floor 3, MM Supercenter · 167 Nguyễn Sinh Sắc, Đà Nẵng",
+        "story": "Thai cooking on the third floor of MM Supercenter Đà Nẵng, around an open show kitchen. Open Monday to Friday 10:30–14:00 and 17:00–22:00, and all day 10:00–22:00 on Saturday and Sunday."
+      },
+      "vi": {
+        "type_label": "Thái Lan · Tầng 3",
+        "detail_kicker": "Tầng 3, MM Supercenter · 167 Nguyễn Sinh Sắc, Đà Nẵng",
+        "story": "Ẩm thực Thái trên tầng 3 MM Supercenter Đà Nẵng, quanh một gian bếp mở. Thứ Hai đến thứ Sáu phục vụ 10:30–14:00 và 17:00–22:00; thứ Bảy và Chủ nhật phục vụ cả ngày 10:00–22:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "thai-siam-kitchen-riverside",
+      "en": {
+        "type_label": "Thai · 2F",
+        "detail_kicker": "Floor 2, Indochina Riverside · 74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "story": "Thai Siam Kitchen in the city centre, on the second floor of Indochina Riverside, by the Hàn River. Open Monday to Friday 10:30–14:00 and 17:00–21:30, and all day 10:30–22:00 at the weekend."
+      },
+      "vi": {
+        "type_label": "Thái Lan · Tầng 2",
+        "detail_kicker": "Tầng 2, Indochina Riverside · 74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "story": "Thai Siam Kitchen giữa trung tâm thành phố, trên tầng 2 Indochina Riverside, bên sông Hàn. Thứ Hai đến thứ Sáu phục vụ 10:30–14:00 và 17:00–21:30; cuối tuần phục vụ cả ngày 10:30–22:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "steakhouse-the-fan-kim-long",
+      "en": {
+        "type_label": "Steak, Wine & Teppanyaki",
+        "detail_kicker": "Kim Long Villas, KL53–55 Nguyễn Hữu Thọ, Ho Chi Minh City",
+        "story": "A villa of deep red walls, paintings and a long marble bar, with a teppanyaki counter where the chefs cook in front of you. Named a Must-Visit Aesthetic Dining Experience at the Flavors Awards 2024. Open daily 10:00–23:00."
+      },
+      "vi": {
+        "type_label": "Bít tết, Rượu vang & Teppanyaki",
+        "detail_kicker": "Khu biệt thự Kim Long, KL53–55 Nguyễn Hữu Thọ, TP. Hồ Chí Minh",
+        "story": "Một căn biệt thự tường đỏ trầm treo đầy tranh, quầy bar đá dài và quầy teppanyaki, nơi đầu bếp chế biến ngay trước mặt bạn. Được vinh danh Must-Visit Aesthetic Dining Experience tại Flavors Awards 2024. Mở cửa hằng ngày 10:00–23:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "thai-siam-kitchen-huynh-tan-phat",
+      "en": {
+        "type_label": "Thai Restaurant",
+        "detail_kicker": "547 Huỳnh Tấn Phát, Tân Thuận, Ho Chi Minh City",
+        "story": "Thai Siam Kitchen’s first address in Ho Chi Minh City, opened in March 2026: room for up to 100 guests, green banquettes and a shelf of Thai spices above the open kitchen. Open daily 10:00–14:00 and 17:00–22:00."
+      },
+      "vi": {
+        "type_label": "Nhà hàng Thái",
+        "detail_kicker": "547 Huỳnh Tấn Phát, Tân Thuận, TP. Hồ Chí Minh",
+        "story": "Địa chỉ đầu tiên của Thai Siam Kitchen tại TP. Hồ Chí Minh, mở cửa từ tháng 3/2026: phục vụ đến 100 khách, băng ghế xanh và kệ gia vị Thái phía trên gian bếp mở. Mở cửa hằng ngày 10:00–14:00 và 17:00–22:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "thai-siam-kitchen-nguyen-thi-thap",
+      "en": {
+        "type_label": "Thai Restaurant",
+        "detail_kicker": "Mena Gourmet, 313 Nguyễn Thị Thập, Tân Mỹ, Ho Chi Minh City",
+        "story": "Thai cooking at Mena Gourmet on Nguyễn Thị Thập, between earthen walls and jade-green lamps. Open daily 10:00–14:00 and 17:00–22:00."
+      },
+      "vi": {
+        "type_label": "Nhà hàng Thái",
+        "detail_kicker": "Mena Gourmet, 313 Nguyễn Thị Thập, Tân Mỹ, TP. Hồ Chí Minh",
+        "story": "Ẩm thực Thái tại Mena Gourmet trên đường Nguyễn Thị Thập, giữa những bức tường màu đất và đèn xanh ngọc. Mở cửa hằng ngày 10:00–14:00 và 17:00–22:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "thai-siam-kitchen-vo-van-ngan",
+      "en": {
+        "type_label": "Thai · 2F",
+        "detail_kicker": "Floor 2, Mena Town, 188 Võ Văn Ngân, Thủ Đức, Ho Chi Minh City",
+        "story": "A bright room of about 200 seats on the second floor of Mena Town Thủ Đức, opened in May 2026 beside Don Cipriani’s. Open daily 10:00–14:00 and 17:00–22:00."
+      },
+      "vi": {
+        "type_label": "Thái Lan · Tầng 2",
+        "detail_kicker": "Tầng 2, Mena Town, 188 Võ Văn Ngân, Thủ Đức, TP. Hồ Chí Minh",
+        "story": "Không gian sáng với khoảng 200 chỗ trên tầng 2 Mena Town Thủ Đức, mở cửa từ tháng 5/2026 bên cạnh Don Cipriani’s. Mở cửa hằng ngày 10:00–14:00 và 17:00–22:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "don-ciprianis-celesta-rise",
+      "en": {
+        "type_label": "Italian Restaurant",
+        "detail_kicker": "Celesta Rise, Nguyễn Hữu Thọ, Nhà Bè, Ho Chi Minh City",
+        "story": "The Italian table of Furama Resort Danang, in the south of Ho Chi Minh City: painted walls, a dark wood bar and a room lined with Italian wine. Open daily 10:00–22:00."
+      },
+      "vi": {
+        "type_label": "Nhà hàng Ý",
+        "detail_kicker": "Celesta Rise, Nguyễn Hữu Thọ, Nhà Bè, TP. Hồ Chí Minh",
+        "story": "Bàn tiệc Ý của Furama Resort Danang ở phía nam TP. Hồ Chí Minh: tường vẽ tranh, quầy bar gỗ trầm và căn phòng xếp kín rượu vang Ý. Mở cửa hằng ngày 10:00–22:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "don-ciprianis-nguyen-thi-thap",
+      "en": {
+        "type_label": "Italian Restaurant · 2F",
+        "detail_kicker": "Floor 2, 313 Nguyễn Thị Thập, Tân Mỹ, Ho Chi Minh City",
+        "story": "An Italian courtyard brought indoors: an olive tree, wisteria, navy awnings and patterned tiles, on the second floor of 313 Nguyễn Thị Thập. Open daily 10:00–22:00."
+      },
+      "vi": {
+        "type_label": "Nhà hàng Ý · Tầng 2",
+        "detail_kicker": "Tầng 2, 313 Nguyễn Thị Thập, Tân Mỹ, TP. Hồ Chí Minh",
+        "story": "Một khoảng sân nước Ý trong nhà: cây ô liu, hoa tử đằng, mái hiên xanh đậm và gạch hoa, trên tầng 2 của 313 Nguyễn Thị Thập. Mở cửa hằng ngày 10:00–22:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "don-ciprianis-vo-van-ngan",
+      "en": {
+        "type_label": "Italian Restaurant · 2F",
+        "detail_kicker": "Floor 2, Mena Town, 188 Võ Văn Ngân, Thủ Đức, Ho Chi Minh City",
+        "story": "Brick arches, chandeliers and a terracotta chequerboard floor for about 180 guests, with an Italian executive chef in the kitchen. On the second floor of Mena Town Thủ Đức."
+      },
+      "vi": {
+        "type_label": "Nhà hàng Ý · Tầng 2",
+        "detail_kicker": "Tầng 2, Mena Town, 188 Võ Văn Ngân, Thủ Đức, TP. Hồ Chí Minh",
+        "story": "Vòm gạch, đèn chùm và sàn ca rô màu đất nung cho khoảng 180 khách, với bếp trưởng điều hành người Ý. Trên tầng 2 Mena Town Thủ Đức."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "hura-izakaya-nguyen-thi-thap",
+      "en": {
+        "type_label": "Japanese Izakaya · 2F",
+        "detail_kicker": "Floor 2, 313 Nguyễn Thị Thập, Tân Mỹ, Ho Chi Minh City",
+        "story": "Hura’s second izakaya, after the one at Furama Dining House: a Japanese coastal tavern with irori grilling over a sand hearth, yakiniku and sake bombs under a cherry tree and paper lanterns."
+      },
+      "vi": {
+        "type_label": "Izakaya Nhật Bản · Tầng 2",
+        "detail_kicker": "Tầng 2, 313 Nguyễn Thị Thập, Tân Mỹ, TP. Hồ Chí Minh",
+        "story": "Quán izakaya thứ hai của Hura, sau quán tại Furama Dining House: quán rượu ven biển kiểu Nhật với món nướng irori trên bếp cát, yakiniku và sake bomb dưới cây anh đào và đèn lồng giấy."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "v-senses-dining-celesta-rise",
+      "en": {
+        "type_label": "Vietnamese Restaurant",
+        "detail_kicker": "Ground floor, Celesta Rise, Nguyễn Hữu Thọ, Nhà Bè, Ho Chi Minh City",
+        "story": "Vietnamese cooking in a room of warm brick, dark wood and painted silk, on the ground floor of Celesta Rise."
+      },
+      "vi": {
+        "type_label": "Nhà hàng Việt Nam",
+        "detail_kicker": "Tầng trệt, Celesta Rise, Nguyễn Hữu Thọ, Nhà Bè, TP. Hồ Chí Minh",
+        "story": "Món Việt trong không gian gạch ấm, gỗ trầm và tranh lụa, ở tầng trệt Celesta Rise."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "v-senses-dining-menas-mall",
+      "en": {
+        "type_label": "Vietnamese Restaurant · 5F",
+        "detail_kicker": "Floor 5, Menas Mall Saigon Airport, 60A Trường Sơn, Ho Chi Minh City",
+        "story": "Vietnamese family meals on the fifth floor of Menas Mall, close to Tân Sơn Nhất airport. Open daily 9:30–22:00."
+      },
+      "vi": {
+        "type_label": "Nhà hàng Việt Nam · Tầng 5",
+        "detail_kicker": "Tầng 5, Menas Mall Saigon Airport, 60A Trường Sơn, TP. Hồ Chí Minh",
+        "story": "Bữa cơm gia đình Việt trên tầng 5 Menas Mall, gần sân bay Tân Sơn Nhất. Mở cửa hằng ngày 9:30–22:00."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "lamuse-gourmet-cafe-tran-nao",
+      "en": {
+        "type_label": "Coffee & Pastries",
+        "detail_kicker": "Mena Gourmet Market, 165 Trần Não, An Khánh, Ho Chi Minh City",
+        "story": "Coffee and pastries at a teal counter crowned with flowers, inside Mena Gourmet Market on Trần Não."
+      },
+      "vi": {
+        "type_label": "Cà phê & Bánh ngọt",
+        "detail_kicker": "Mena Gourmet Market, 165 Trần Não, An Khánh, TP. Hồ Chí Minh",
+        "story": "Cà phê và bánh ngọt bên quầy xanh cổ vịt kết hoa, trong Mena Gourmet Market trên đường Trần Não."
+      }
+    },
+    {
+      "entity": "restaurants",
+      "id": "yum-food-village-galaxy",
+      "en": {
+        "type_label": "Multi-cuisine Food Court · Level 3A",
+        "detail_kicker": "Level 3A, Galaxy Innovation Hub, D1, Tăng Nhơn Phú, Ho Chi Minh City",
+        "story": "A village of kitchens under one roof, with more than 300 dishes from Vietnamese home cooking to steak, pasta and salad, at Galaxy Innovation Hub."
+      },
+      "vi": {
+        "type_label": "Khu ẩm thực đa phong cách · Tầng 3A",
+        "detail_kicker": "Tầng 3A, Galaxy Innovation Hub, đường D1, Tăng Nhơn Phú, TP. Hồ Chí Minh",
+        "story": "Một ngôi làng của những gian bếp dưới cùng một mái nhà, hơn 300 món từ món Việt nhà làm đến bít tết, mì Ý và salad, tại Galaxy Innovation Hub."
+      }
+    }
+  ]
+}

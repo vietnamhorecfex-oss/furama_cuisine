@@ -1,5 +1,6 @@
 import 'server-only';
 import vietnamese from '@/db/translation-packs/2026-11-vietnamese.json';
+import outlets from '@/db/translation-packs/2026-12-outlets-vietnamese.json';
 import type { TranslationPack } from './translation-pack';
 
 /*
@@ -12,4 +13,5 @@ export type ShippedTranslationPack = { id: string; label: string; pack: Translat
 
 export const SHIPPED_TRANSLATION_PACKS: readonly ShippedTranslationPack[] = [
   { id: '2026-11-vietnamese', label: 'Tiếng Việt: nhà hàng, ẩm thực, điểm đến, trải nghiệm, câu chuyện, ưu đãi, menu, alt ảnh (11/2026)', pack: vietnamese as unknown as TranslationPack },
+  { id: '2026-12-outlets-vietnamese', label: 'Tiếng Việt: 16 nhà hàng ngoài khu nghỉ dưỡng và hai điểm đến của migration 016 (12/2026)', pack: outlets as unknown as TranslationPack },
 ];

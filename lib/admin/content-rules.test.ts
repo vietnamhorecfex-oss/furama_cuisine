@@ -34,10 +34,10 @@ describe('content rules (spec §6.5)', () => {
     expect(NAV_LABEL_WARNING).toContain(`Dài hơn ${String(LENGTHS.navLabel.warn)} ký tự`);
   });
 
-  it('holds the layout limits of spec §6.5', () => {
+  it('holds the layout limits of spec §6.5, with 6 destinations since migration 016', () => {
     expect(LIMITS).toMatchObject({
       heroSlides: { min: 1, max: 5 },
-      destinations: { min: 2, max: 5 },
+      destinations: { min: 2, max: 6 },
       stories: { max: 4 },
       offers: { max: 6, multipleOf: 3 },
       experiences: { min: 1, max: 5 },

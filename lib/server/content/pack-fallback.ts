@@ -1,5 +1,6 @@
 import 'server-only';
 import vietnamese from '@/db/translation-packs/2026-11-vietnamese.json';
+import outlets from '@/db/translation-packs/2026-12-outlets-vietnamese.json';
 import type { Cuisine, Destination, Experience, HeroSlide, Highlight, Media, NavItem, Offer, RestaurantDetail, Sections, Story } from '@/lib/content/types';
 import type { Restaurant } from '@/lib/data';
 
@@ -20,7 +21,10 @@ import type { Restaurant } from '@/lib/data';
 type PackJson = { locale: string; items: ({ entity: string; en: Record<string, string> } & Record<string, unknown>)[] };
 
 /** The packs shipped with the code, in the order they apply. */
-export const SHIPPED_PACK_FILES: readonly { id: string; pack: PackJson }[] = [{ id: '2026-11-vietnamese', pack: vietnamese as unknown as PackJson }];
+export const SHIPPED_PACK_FILES: readonly { id: string; pack: PackJson }[] = [
+  { id: '2026-11-vietnamese', pack: vietnamese as unknown as PackJson },
+  { id: '2026-12-outlets-vietnamese', pack: outlets as unknown as PackJson },
+];
 
 const key = (entity: string, column: string, english: string) => `${entity}\u0000${column}\u0000${english}`;
 

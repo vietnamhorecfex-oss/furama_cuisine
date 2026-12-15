@@ -80,7 +80,7 @@ names no store, so it allows no Blob host: every thumbnail of an uploaded
 file and the media end-to-end tests break.
 
 ```bash
-RESET_DATABASE_URL=postgres://localhost:5432/furama_cuisine_e2e_test node scripts/reset-db.mjs
+RESET_DATABASE_URL=postgres://localhost:5432/furama_cuisine_e2e_test node scripts/reset-db.mjs --without-outlets
 CI=1 PGHOST= PGUSER= PGPASSWORD= PGDATABASE= VERCEL= VERCEL_ENV= NEXT_PUBLIC_VERCEL_ENV= VERCEL_OIDC_TOKEN= \
   EMAIL_FROM= EMAIL_REDIRECT_TO= SMTP_HOST= SMTP_USER= SMTP_PASSWORD= BOTID_DEV_BYPASS= \
   BLOB_READ_WRITE_TOKEN= BLOB_STORE_ID= BLOB_WEBHOOK_PUBLIC_KEY= VERCEL_BLOB_API_URL= NEXT_PUBLIC_VERCEL_BLOB_API_URL= VERCEL_BLOB_CALLBACK_URL= \
@@ -844,6 +844,65 @@ read the old text under the new version.
 - **Pack:** `db/content-packs/2026-10-furama-dining-world.json` (see "Content packs").
 
 **Rollback:** leave 015 in place and roll back the deployment only.
+
+### Migration 016 (outlets outside the resort)
+
+`016_outlets.sql` adds 16 restaurants that carry the names of Furama's own,
+two destinations to hold them (Indochina Riverside, Ho Chi Minh City) and
+their 16 photographs. The home page now shows up to 6 destinations (was 5),
+and these two fill it. It only adds, in one transaction, and is safe
+to run again. The 12 in Ho Chi Minh City are sister restaurants run by Menas
+Group: unpublish "TP. Hồ Chí Minh" on "Điểm đến" to hide all of them.
+
+Addresses, phones and hours come from the restaurants' own pages
+(thaisiamkitchen.vn, steakhousethefan.com, menasgroup.vn, menasmall.com,
+furamavietnam.com), read in December 2026. What none of them states is left
+empty: Don Cipriani's on Võ Văn Ngân, Hura on Nguyễn Thị Thập, V-Senses
+at Celesta Rise, L'Amuse Trần Não and Yum at Galaxy Innovation Hub have no
+service period, some no phone. Furama Dining House on 2/9 Street is not
+here: its opening was not confirmed.
+
+**None of them takes online booking.** A request would reach the resort's
+desk. To open one, set its capacity (0 until then) and the people who get
+its email in the admin, then switch booking on.
+
+**Before applying,** if staff already added one of these restaurants in the
+admin, unpublish one of the two: `SELECT id, name FROM restaurants ORDER BY name`.
+
+**Deploy first, then 016, then redeploy.** The photographs ship with the
+deploy; the second deploy makes cached guest pages show the new rows.
+
+- **Apply:** `DATABASE_URL_UNPOOLED=<production's direct URL> node scripts/migrate.mjs`
+  (it prints `✓ 016_outlets.sql`).
+- **Post-check**, read-only:
+  `psql "<production's direct URL>" -v ON_ERROR_STOP=1 -f db/checks/postcheck-016.sql`.
+  Every row must be `t`.
+- **Vietnamese:** `/vi` reads `db/translation-packs/2026-12-outlets-vietnamese.json`
+  by itself; apply it from `/admin/translations` to edit the texts.
+
+**Rollback:** leave 016 in place and unpublish the two destinations and the
+three restaurants added to the resort and MM Supercenter.
+
+### Migration 017 (the guests' chat assistant)
+
+`017_ai_usage_chat.sql` lets the AI ledger (`ai_usage`) record calls of the
+feature `chat`: the assistant in the mobile app (`POST /api/app/chat`). It
+changes one CHECK constraint, and is safe to run again. Before or after the
+deploy, in any order: the feature is **off** until an admin switches on
+"Trợ lý chat của khách (app)" at `/admin/settings/ai`, and nothing is written
+for it before that.
+
+- **Apply:** `DATABASE_URL_UNPOOLED=<production's direct URL> node scripts/migrate.mjs`
+  (it prints `✓ 017_ai_usage_chat.sql`).
+- **Before switching it on:** apply 017, and note that a guest's question then
+  goes to Vertex AI (nothing of it is stored here; the privacy policy has to
+  say so). Ask it 20 real questions first, some it must refuse: no answer of
+  the real model has been reviewed yet.
+- While it is off, over its limit (20 questions per address in 10 minutes, half
+  of the month's AI budget) or failing, the app answers from the content it
+  already has.
+
+**Rollback:** switch the feature off; leave 017 in place.
 
 ### Content packs
 

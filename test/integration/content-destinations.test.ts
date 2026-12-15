@@ -132,7 +132,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('destinations editor (database)'
     expect((await audit()).at(-1)).toMatchObject({ action: 'restore', entity_id: 'mm', after: { meta: { restored_from: saved.id } } });
   });
 
-  it('a venue needs its EN name (L7-7); a teaser may have none, and only one teaser shows; at most five show (spec §6.5)', async () => {
+  it('a venue needs its EN name (L7-7); a teaser may have none, and only one teaser shows; at most six show (spec §6.5, migration 016)', async () => {
     const resort = await item('resort');
     expect(await updateDestination(pool, ACTOR, 'resort', resort.token, { ...resort.values, name: { en: null } })).toEqual({
       ok: false,
@@ -148,10 +148,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('destinations editor (database)'
       code: 'invalid',
       fieldErrors: { isPublished: [ONE_TEASER] },
     });
-    // Four shown: a fifth may show, a sixth may not.
+    // Four shown: a fifth and a sixth may show, a seventh may not.
     expect(await createDestination(pool, ACTOR, venue('test-b1-five', { isPublished: true }))).toEqual({ ok: true, data: { id: 'test-b1-five' } });
-    expect(await createDestination(pool, ACTOR, venue('test-b1-six', { isPublished: true }))).toEqual({ ok: false, code: 'limit', params: { max: '5' } });
-    expect(await shownIds()).toEqual(['resort', 'dining-house', 'mm', 'future', 'test-b1-five']);
+    expect(await createDestination(pool, ACTOR, venue('test-b1-six', { isPublished: true }))).toEqual({ ok: true, data: { id: 'test-b1-six' } });
+    expect(await createDestination(pool, ACTOR, venue('test-b1-seven', { isPublished: true }))).toEqual({ ok: false, code: 'limit', params: { max: '6' } });
+    expect(await shownIds()).toEqual(['resort', 'dining-house', 'mm', 'future', 'test-b1-five', 'test-b1-six']);
   });
 
   it('a new destination takes its slug once; deleted, it comes back under that id in its place; the order and its History', async () => {

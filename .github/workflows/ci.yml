@@ -38,7 +38,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - name: Prepare the app database
-        run: node scripts/reset-db.mjs
+        run: node scripts/reset-db.mjs --without-outlets
         env:
           RESET_DATABASE_URL: ${{ env.APP_DATABASE_URL }}
       - name: Build

@@ -11,7 +11,7 @@ import { parseFilmUrl } from '@/lib/media/film';
 /** Spec §6.5. `max` refuses a save; `min`, `warnBelow` and `multipleOf` only warn. Counts are of shown (published) items (R4). */
 export const LIMITS = {
   heroSlides: { min: 1, max: 5 },
-  destinations: { min: 2, max: 5 },
+  destinations: { min: 2, max: 6 },
   stories: { min: 0, max: 4 },
   offers: { min: 0, max: 6, multipleOf: 3 },
   experiences: { min: 1, max: 5 },

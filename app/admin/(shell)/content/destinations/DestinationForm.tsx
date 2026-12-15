@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { LIMITS } from '@/lib/admin/content-rules';
 import { submitKeepingValues } from '@/lib/admin/form';
 import type { MediaOption } from '@/lib/admin/media-option';
 import type { ActionResult } from '@/lib/server/action-result';
@@ -144,7 +145,7 @@ function Fields({ id, token, values: v, images, upload, hideNote, state }: Props
             aria-invalid={error('isPublished') ? true : undefined}
             aria-describedby={[hideNote && `${uid}-hide`, error('isPublished') && `${uid}-shown-error`].filter(Boolean).join(' ') || undefined}
           />
-          Hiện điểm đến trên web (tối đa 5 thẻ, 1 teaser)
+          Hiện điểm đến trên web (tối đa {LIMITS.destinations.max} thẻ, 1 teaser)
         </label>
         {hideNote ? (
           <p className="a-muted" id={`${uid}-hide`}>
