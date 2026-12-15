@@ -20,7 +20,7 @@ Ngôn ngữ: vi, en, th, ko, ja, zh-hans (`lib/l10n.dart`). Chữ của app có 
 ```sh
 flutter test                                    # util + cả luồng đặt bàn với web giả
 flutter run --dart-define=API_BASE=http://10.0.2.2:3000   # emulator → next dev trên máy
-# phát hành: một file cho mỗi loại chip (máy hiện nay: arm64-v8a)
+# phát hành: một file cho mỗi loại chip (máy hiện nay: arm64-v8a); `flutter clean` trước, nếu không có thể thiếu symbols
 flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=symbols/<phiên bản>
 # một file cho mọi điện thoại, nặng gần gấp đôi: bỏ --split-per-abi, thêm --build-number=<2000 + số build>
 ```
