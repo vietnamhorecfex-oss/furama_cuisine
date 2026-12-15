@@ -60,7 +60,7 @@ Test unit nằm cạnh code (`foo.ts` + `foo.test.ts`). Test cần DB nằm ở 
 | `email` | outbox, render, gửi SMTP (`send.ts`), người nhận | booking, content, kernel |
 | `auth` | Better Auth, staff, quyền, email mời / đặt lại mật khẩu | email, kernel |
 | `dal` | phiên đăng nhập, `requirePermission`, `auditActor` | auth, kernel |
-| `ai` | Vertex AI (phase 9): dịch máy, glossary, cấu hình + ngân sách, chặn route AI | dal, kernel |
+| `ai` | Vertex AI (phase 9): dịch máy, glossary, cấu hình + ngân sách, chặn route AI, trợ lý chat của app (`chat.ts`; dữ kiện do `app/` truyền vào, không lưu hội thoại) | dal, kernel |
 | `content-admin` | các màn sửa nội dung của CMS | content, email, history, media, kernel |
 | `guard` | BotID; giới hạn theo IP cho route JSON công khai (`rate-limit.ts`) | — |
 

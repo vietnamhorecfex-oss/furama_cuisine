@@ -1,7 +1,7 @@
 import { z } from '@/lib/admin/zod';
 import { DEFAULT_MODEL, MODEL_IDS, MODEL_REGIONS, REGIONS } from '@/lib/admin/ai-models';
 
-export const AI_FEATURES = ['translate', 'assist', 'seo', 'alt'] as const;
+export const AI_FEATURES = ['translate', 'assist', 'seo', 'alt', 'chat'] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 /** The names staff read; 'check' is the connection check's own usage rows. */
 export const FEATURE_LABELS: Record<AiFeature | 'check', string> = {
@@ -9,19 +9,21 @@ export const FEATURE_LABELS: Record<AiFeature | 'check', string> = {
   assist: 'Trợ lý viết',
   seo: 'SEO',
   alt: 'Mô tả ảnh (alt)',
+  chat: 'Trợ lý chat của khách (app)',
   check: 'Kiểm tra kết nối',
 };
 /** Which AI features a page may show (mode not off and the feature enabled). */
 export type AiFeatures = Record<AiFeature, boolean>;
 export const REASONING = ['minimal', 'low', 'medium', 'high'] as const;
 
-/** Each feature's default max output tokens: a document of 20 items, a rewrite, two SEO lines, one alt. */
-const MAX_OUT: Record<AiFeature, number> = { translate: 4000, assist: 1500, seo: 400, alt: 300 };
+/** Each feature's default max output tokens: a document of 20 items, a rewrite, two SEO lines, one alt, one chat answer. */
+const MAX_OUT: Record<AiFeature, number> = { translate: 4000, assist: 1500, seo: 400, alt: 300, chat: 800 };
 
 const feature = (f: AiFeature) =>
   z
     .object({
-      enabled: z.boolean().default(true),
+      // The chat sends a guest's words to Vertex AI: an admin decides that.
+      enabled: z.boolean().default(f !== 'chat'),
       model: z.enum(MODEL_IDS).default(DEFAULT_MODEL),
       region: z.enum(REGIONS).default('global'),
       reasoning: z.enum(REASONING).default('low'),
@@ -32,7 +34,7 @@ const feature = (f: AiFeature) =>
     .prefault({});
 
 export const AiSettingsSchema = z.object({
-  features: z.object({ translate: feature('translate'), assist: feature('assist'), seo: feature('seo'), alt: feature('alt') }).prefault({}),
+  features: z.object({ translate: feature('translate'), assist: feature('assist'), seo: feature('seo'), alt: feature('alt'), chat: feature('chat') }).prefault({}),
   brandVoice: z.string().max(2000, { error: 'Tối đa 2000 ký tự.' }).default(''),
   limits: z
     .object({ perMinute: z.number().int().min(1).max(100).default(10), perDay: z.number().int().min(1).max(5000).default(100) })

@@ -7,7 +7,7 @@ type LanguageModelV4Prompt = Parameters<MockLanguageModelV4['doGenerate']>[0]['p
 /*
  * The stand-in model for dev, CI and E2E (AI_PROVIDER=fake, R9-1): answers are
  * predictable and never leave the process. The call kind is the first line of
- * the instructions ("TASK: translate|assist|seo|alt|check"; the modules that
+ * the instructions ("TASK: translate|assist|seo|alt|chat|check"; the modules that
  * make the calls put it there). A translate call also carries "TARGET: <locale code>".
  *
  *   AI_FAKE_FAIL=<feature>:<status>   that feature's calls throw an APICallError with the status
@@ -37,7 +37,7 @@ const USAGE = {
 };
 const STOP = { unified: 'stop', raw: undefined } as const;
 
-type Kind = 'translate' | 'assist' | 'seo' | 'alt' | 'check' | 'unknown';
+type Kind = 'translate' | 'assist' | 'seo' | 'alt' | 'chat' | 'check' | 'unknown';
 
 function textOf(content: unknown): string {
   if (typeof content === 'string') return content;
@@ -48,7 +48,7 @@ function textOf(content: unknown): string {
 function read(prompt: LanguageModelV4Prompt): { instructions: string; user: string; kind: Kind } {
   const instructions = prompt.filter((m) => m.role === 'system').map((m) => textOf(m.content)).join('\n');
   const user = prompt.filter((m) => m.role === 'user').map((m) => textOf(m.content)).join('\n');
-  const m = /^\s*TASK:\s*(translate|assist|seo|alt|check)\b/.exec(instructions);
+  const m = /^\s*TASK:\s*(translate|assist|seo|alt|chat|check)\b/.exec(instructions);
   return { instructions, user, kind: (m?.[1] as Kind | undefined) ?? 'unknown' };
 }
 
@@ -75,6 +75,7 @@ function reply(prompt: LanguageModelV4Prompt): string {
   }
   if (kind === 'seo') return JSON.stringify({ title: 'Fake title', description: 'Fake description' });
   if (kind === 'alt') return 'A fake description of the image.';
+  if (kind === 'chat') return JSON.stringify({ reply: `«chat» ${user.split('\n').at(-1)}`, restaurants: ['taya-house', 'not-a-restaurant'] });
   if (kind === 'assist') return `«${/^\s*ACTION:\s*(\w+)/m.exec(instructions)?.[1] ?? 'assist'}» ${user}`;
   if (kind === 'check' && user.includes('{"ok"')) return '{"ok":true}';
   return 'OK';

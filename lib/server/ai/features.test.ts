@@ -6,7 +6,7 @@ vi.mock('./settings', () => ({ cachedAiSettings: () => settings() }));
 
 import { loadAiFeatures } from './features';
 
-const ALL_OFF = { translate: false, assist: false, seo: false, alt: false };
+const ALL_OFF = { translate: false, assist: false, seo: false, alt: false, chat: false };
 
 describe('loadAiFeatures', () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -14,7 +14,7 @@ describe('loadAiFeatures', () => {
   it('follows the feature switches when AI is on', async () => {
     vi.stubEnv('AI_PROVIDER', 'fake');
     settings = async () => AiSettingsSchema.parse({ features: { seo: { enabled: false } } });
-    expect(await loadAiFeatures()).toEqual({ translate: true, assist: true, seo: false, alt: true });
+    expect(await loadAiFeatures()).toEqual({ translate: true, assist: true, seo: false, alt: true, chat: false });
   });
 
   it('is all false when AI is not configured', async () => {

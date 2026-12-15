@@ -9,6 +9,8 @@ describe('AiSettingsSchema', () => {
     for (const f of ['translate', 'assist', 'seo', 'alt'] as const) {
       expect(s.features[f]).toMatchObject({ enabled: true, model: 'gemini-3.8-flash', region: 'global', reasoning: 'low' });
     }
+    // A guest's words leave for Vertex AI only once an admin says so.
+    expect(s.features.chat.enabled).toBe(false);
   });
   it('refuses a region the model does not serve', () => {
     // every catalogue model serves all three today; the refine still guards a future one
