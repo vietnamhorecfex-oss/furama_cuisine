@@ -185,7 +185,7 @@ class _Said extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Image.asset('assets/mark.png', width: 26, excludeFromSemantics: true),
+        Image.asset('assets/mark.webp', width: 26, excludeFromSemantics: true),
         const SizedBox(width: 12),
         Expanded(child: child),
       ],

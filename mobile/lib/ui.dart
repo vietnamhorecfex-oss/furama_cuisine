@@ -135,7 +135,7 @@ class BrandLogo extends StatelessWidget {
           ),
         );
     final mark = Image.asset(
-      'assets/mark.png',
+      'assets/mark.webp',
       width: stacked ? 112 : 40,
       excludeFromSemantics: true,
     );

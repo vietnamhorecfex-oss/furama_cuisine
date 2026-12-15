@@ -84,7 +84,7 @@ class WelcomeScreen extends StatelessWidget {
                     builder: (_, scale, child) =>
                         Transform.scale(scale: scale, child: child),
                     child: Image.asset(
-                      'assets/welcome.jpg',
+                      'assets/welcome.webp',
                       fit: BoxFit.cover,
                       excludeFromSemantics: true,
                     ),
@@ -312,7 +312,7 @@ class _Waiting extends StatelessWidget {
         child: CircularProgressIndicator(strokeWidth: 1.5, color: gold),
       ),
       Image.asset(
-        'assets/mark.png',
+        'assets/mark.webp',
         width: 44,
         height: 44,
         excludeFromSemantics: true,

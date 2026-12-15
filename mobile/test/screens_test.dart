@@ -260,7 +260,7 @@ void main() {
         RepaintBoundary(key: _root, child: const FuramaApp()),
       );
       await tester.runAsync(() async {
-        for (final name in ['welcome.jpg', 'mark.png']) {
+        for (final name in ['welcome.webp', 'mark.webp']) {
           await precacheImage(
             AssetImage('assets/$name'),
             _root.currentContext!,

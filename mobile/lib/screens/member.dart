@@ -117,7 +117,7 @@ class _CardGround extends StatelessWidget {
           child: Opacity(
             opacity: .14,
             child: Image.asset(
-              'assets/mark.png',
+              'assets/mark.webp',
               width: 190,
               excludeFromSemantics: true,
             ),

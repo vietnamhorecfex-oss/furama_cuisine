@@ -20,8 +20,14 @@ Ngôn ngữ: vi, en, th, ko, ja, zh-hans (`lib/l10n.dart`). Chữ của app có 
 ```sh
 flutter test                                    # util + cả luồng đặt bàn với web giả
 flutter run --dart-define=API_BASE=http://10.0.2.2:3000   # emulator → next dev trên máy
-flutter build apk --release --target-platform android-arm64
+# phát hành: một file cho mỗi loại chip (máy hiện nay: arm64-v8a)
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=symbols/<phiên bản>
+# một file cho mọi điện thoại, nặng gần gấp đôi: bỏ --split-per-abi, thêm --build-number=<2000 + số build>
 ```
+
+Giữ lại `symbols/<phiên bản>` của mỗi bản đã phát (không nằm trong git): thiếu nó thì báo lỗi từ máy khách không đọc được (`flutter symbolize`). Bản theo chip có version code 1000/2000 + số build, nên bản một file cần `--build-number` như trên mới cài đè được.
+
+Giữ app nhẹ: ảnh kèm app là WebP; font đã cắt còn chữ Latin, tiếng Việt và ký hiệu (`fontTools.subset`), thay font thì cắt lại; thư viện native được nén trong `android/app/build.gradle.kts`, lên Google Play thì bỏ.
 
 Mặc định `API_BASE` là `https://furama-cuisine.vercel.app`; các route `/api/app/*` và `/api/reservations` phải được deploy trước.
 

@@ -1,7 +1,7 @@
 name: furama_dining
 description: "Furama Dining World: the guest app (a thin client of the web's /api)."
 publish_to: 'none'
-version: 0.6.0+6
+version: 0.6.1+7
 
 environment:
   sdk: ^3.13.2
@@ -24,8 +24,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/welcome.jpg
-    - assets/mark.png
+    - assets/welcome.webp
+    - assets/mark.webp
     - assets/fonts/OFL-BeVietnamPro.txt
     - assets/fonts/OFL-CrimsonPro.txt
   fonts:

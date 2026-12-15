@@ -29,6 +29,16 @@ android {
         versionName = flutter.versionName
     }
 
+    // The APK is downloaded directly, so its native libraries are compressed: half the download, a little
+    // more space once installed. Remove this line for Google Play, which compresses by itself.
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+        resources { excludes += listOf("kotlin/**", "META-INF/**/LICENSE.txt", "META-INF/*.version", "DebugProbesKt.bin") }
+    }
+
+    // The app's languages (lib/l10n.dart); the Android libraries bring dozens more.
+    androidResources { localeFilters += listOf("en", "vi", "th", "ko", "ja", "zh-rCN") }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
@@ -36,6 +46,11 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+// x86 is for emulators, which run the debug build.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { it.packaging.jniLibs.excludes.add("lib/x86*/**") }
 }
 
 kotlin {
