@@ -24,7 +24,7 @@ app/                     # Next.js routes: trang, Server Actions, route handlers
   admin/                 #   CMS cho staff
     (shell)/_ui/         #     UI dùng chung của các trang admin: PageHeader, Icon, FormMessage, AffectedList
     (shell)/_kit/        #     bộ form sửa nội dung (ô nhiều ngôn ngữ, chọn ảnh, danh sách sắp xếp, History, thanh lưu…)
-  api/                   #   auth, cron (outbox, daily, media-sweep), preview, admin upload
+  api/                   #   auth, cron (outbox, daily, media-sweep), preview, admin upload; app/* + reservations: JSON cho app di động
   actions.ts             #   submitReservation
 components/              # React UI của site khách
 styles/                  # CSS: base/overlays… (site khách); admin.css = design system của admin (token --a-*; CSP không cho style="")
@@ -33,6 +33,7 @@ lib/                     # Code thuần, dùng được cả client lẫn server
 lib/server/              # Code chỉ chạy server ('server-only')
   *.ts                   #   kernel: audit, conflict, action-result, ai-error, reference, client-ip, cron, draft-mode, audit-feed
   <module>/              #   một module (mục 2)
+mobile/                  # app Flutter của khách: client mỏng của /api/app/*, /api/availability, /api/reservations
 db/
   client.ts              # pool Postgres duy nhất (getPool) + kiểu Db
   migrations/NNN_*.sql   # migration đánh số, chạy theo thứ tự
@@ -61,7 +62,7 @@ Test unit nằm cạnh code (`foo.ts` + `foo.test.ts`). Test cần DB nằm ở 
 | `dal` | phiên đăng nhập, `requirePermission`, `auditActor` | auth, kernel |
 | `ai` | Vertex AI (phase 9): dịch máy, glossary, cấu hình + ngân sách, chặn route AI | dal, kernel |
 | `content-admin` | các màn sửa nội dung của CMS | content, email, history, media, kernel |
-| `guard` | BotID | — |
+| `guard` | BotID; giới hạn theo IP cho route JSON công khai (`rate-limit.ts`) | — |
 
 Thứ tự trên là thứ tự từ dưới lên. Module mới đặt vào đúng tầng và cập nhật bảng này cùng PR.
 
