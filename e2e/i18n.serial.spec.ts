@@ -270,7 +270,7 @@ test('/vi reads the shipped Vietnamese pack before anyone applies it; an Editor 
     await signInAs(page, STAFF.editor);
     await page.goto('/admin/translations');
     await expectHydrated(page);
-    const form = page.getByRole('form', { name: /^Gói bản dịch: Tiếng Việt/ });
+    const form = page.getByRole('form', { name: /^Gói bản dịch: Tiếng Việt: nhà hàng/ });
 
     await form.getByRole('button', { name: 'Xem trước' }).click();
     await expect(form.getByRole('status')).toContainText(/^Xem trước: sẽ áp \d+ mục/);
