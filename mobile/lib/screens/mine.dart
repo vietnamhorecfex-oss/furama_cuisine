@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../l10n.dart';
+import '../motion.dart';
 import '../state.dart';
 import '../ui.dart';
 import '../util.dart';
@@ -33,7 +34,7 @@ class MineTab extends StatelessWidget {
         .toList();
 
     Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      padding: const EdgeInsets.only(top: 24, bottom: 88),
       child: Semantics(header: true, child: Eyebrow(text)),
     );
 
@@ -67,12 +68,22 @@ class MineTab extends StatelessWidget {
               else ...[
                 if (upcoming.isNotEmpty) ...[
                   heading(t('upcoming')),
-                  for (final b in upcoming) _Upcoming(b),
+                  for (final (i, b) in upcoming.indexed)
+                    Reveal(
+                      key: ValueKey(b['reference']),
+                      index: i,
+                      child: _Upcoming(b),
+                    ),
                 ],
                 if (past.isNotEmpty) ...[
                   heading(t('past')),
                   const Divider(),
-                  for (final b in past) _Past(b),
+                  for (final (i, b) in past.indexed)
+                    Reveal(
+                      key: ValueKey(b['reference']),
+                      index: i,
+                      child: _Past(b),
+                    ),
                 ],
                 const SizedBox(height: 18),
                 Text(t('change_call'), style: softText),

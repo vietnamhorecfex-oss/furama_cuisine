@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:furama_dining/day.dart';
 import 'package:furama_dining/main.dart';
 import 'package:furama_dining/state.dart';
 import 'package:http/http.dart' as http;
@@ -151,6 +152,9 @@ void main() {
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
+    final clock = danang;
+    danang = () => DateTime.utc(2026, 10, 3, 9);
+    addTearDown(() => danang = clock);
     SharedPreferences.setMockInitialValues({'welcomed': true});
     final posts = <Map<String, dynamic>>[];
     final asked = <String>[];
@@ -181,17 +185,33 @@ void main() {
       await tester.pumpWidget(const FuramaApp());
       await tester.pumpAndSettle();
 
-      // Home: the catalogue, the offer, the teaser destination.
-      Future<void> scrollTo(String text) => tester.scrollUntilVisible(
-        find.text(text),
+      // Home at nine in the morning: what comes next, its line the CMS offer's.
+      expect(find.text('Hằng ngày lúc 11:00 · 14:00'), findsOneWidget);
+      expect(find.textContaining('888.000++ · 18:30–22:00'), findsOneWidget);
+
+      // A table free this evening: one tap, and the day and the time are chosen.
+      await tester.scrollUntilVisible(
+        find.text('19:00'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await scrollTo('Tàya House');
-      await scrollTo('Đêm Sushi');
+      // Out from under the bar.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 200));
+      await tester.pumpAndSettle();
+      expect(find.text('Tối nay còn bàn'), findsOneWidget);
+      expect(find.text('18:00'), findsNothing); // full
+      await tester.tap(find.text('19:00'));
+      await tester.pumpAndSettle();
+      expect(find.text('BƯỚC 1/2'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton).last).onPressed,
+        isNotNull,
+      );
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
 
       // The offer opens the booking at its restaurant; the closed day is skipped for the first open one.
-      await tester.ensureVisible(find.text('Đêm Sushi'));
+      await tester.tap(find.text('ƯU ĐÃI'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Đêm Sushi'));
       await tester.pumpAndSettle();
@@ -280,13 +300,13 @@ void main() {
       expect(find.text('Tàya House'), findsWidgets);
 
       // The language menu: the app's words change, the content is asked for again, the choice is kept.
-      await tester.tap(find.text('TRANG CHỦ'));
+      await tester.tap(find.text('HÔM NAY'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('VI'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('ไทย'));
       await tester.pumpAndSettle();
-      expect(find.text('หน้าแรก'), findsOneWidget);
+      expect(find.text('วันนี้'), findsOneWidget);
       expect(asked, ['vi', 'th']);
       expect((await SharedPreferences.getInstance()).getString('lang'), 'th');
     }, () => client);

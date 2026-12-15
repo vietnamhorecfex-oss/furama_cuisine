@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
+import '../motion.dart';
 import '../state.dart';
 import '../ui.dart';
 import '../util.dart';
@@ -38,7 +39,7 @@ class _ExploreTabState extends State<ExploreTab> {
     final venues = app.destinations.where((d) => d['kind'] == 'venue').toList();
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 88),
       children: [
         PageHeader(
           t('restaurants'),
@@ -129,7 +130,14 @@ class _ExploreTabState extends State<ExploreTab> {
             ),
           )
         else
-          for (final r in found) RestaurantRow(r),
+          // Keyed: a filter moves the rows that stay, and only the new ones come in.
+          for (final (i, r) in found.indexed)
+            Reveal(
+              key: ValueKey(r['id']),
+              index: i,
+              from: const Offset(0, 10),
+              child: RestaurantRow(r),
+            ),
       ],
     );
   }

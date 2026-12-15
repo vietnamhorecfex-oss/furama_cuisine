@@ -2,47 +2,79 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../l10n.dart';
+import '../motion.dart';
 import '../state.dart';
 import '../ui.dart';
 import 'booking.dart';
 import 'home.dart' show OfferCard;
 
-void openRestaurant(BuildContext context, Json r) => Navigator.push(
-  context,
-  MaterialPageRoute(builder: (_) => RestaurantScreen(r)),
-);
+void openRestaurant(BuildContext context, Json r, String photo) =>
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => RestaurantScreen(r, photo: photo)),
+    );
+
+/// The card's photograph, which flies to the head of the page it opens and back. [tag] is one per card on the screen.
+class _FlyingPic extends StatelessWidget {
+  const _FlyingPic({required this.tag, required this.child});
+  final String tag;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => HeroMode(
+    enabled: !still(context),
+    child: Hero(tag: tag, child: child),
+  );
+}
 
 String? _destName(Json r) =>
     app.destination(r['dest'] as String?)?['name'] as String?;
 
 /// A rail card: picture, name, type and destination.
 class RestaurantCard extends StatelessWidget {
-  const RestaurantCard(this.r, {super.key, required this.width});
+  const RestaurantCard(
+    this.r, {
+    super.key,
+    required this.width,
+    required this.from,
+  });
   final Json r;
   final double width;
+
+  /// The place the card stands in: the same restaurant can be on the screen behind another tab.
+  final String from;
 
   @override
   Widget build(BuildContext context) {
     final dest = _destName(r);
+    final photo = '$from>${r['id']}';
     return Semantics(
       button: true,
-      child: InkWell(
-        onTap: () => openRestaurant(context, r),
-        child: SizedBox(
-          width: width,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Pic(r['image'], width: width, height: width * .75),
-              const SizedBox(height: 12),
-              Text(r['name'] as String, style: serif(20)),
-              const SizedBox(height: 4),
-              Text(r['type'] as String? ?? '', style: softText),
-              if (dest != null) ...[
-                const SizedBox(height: 6),
-                Text(dest, style: const TextStyle(color: brown, fontSize: 12)),
+      child: Press(
+        child: InkWell(
+          onTap: () => openRestaurant(context, r, photo),
+          child: SizedBox(
+            width: width,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _FlyingPic(
+                  tag: photo,
+                  child: Pic(r['image'], width: width, height: width * .75),
+                ),
+                const SizedBox(height: 12),
+                Text(r['name'] as String, style: serif(20)),
+                const SizedBox(height: 4),
+                Text(r['type'] as String? ?? '', style: softText),
+                if (dest != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    dest,
+                    style: const TextStyle(color: brown, fontSize: 12),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -58,10 +90,11 @@ class RestaurantRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dest = _destName(r);
+    final photo = 'explore>${r['id']}';
     return Semantics(
       button: true,
       child: InkWell(
-        onTap: () => openRestaurant(context, r),
+        onTap: () => openRestaurant(context, r, photo),
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 20),
           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -70,7 +103,10 @@ class RestaurantRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Pic(r['image'], width: 88, height: 88),
+              _FlyingPic(
+                tag: photo,
+                child: Pic(r['image'], width: 88, height: 88),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -83,7 +119,7 @@ class RestaurantRow extends StatelessWidget {
                     Text(r['name'] as String, style: serif(20)),
                     const SizedBox(height: 2),
                     Text(r['type'] as String? ?? '', style: softText),
-                    if (r['bookingEnabled'] != true)
+                    if (r['bookingEnabled'] != true && r['phone'] != null)
                       Text(
                         t('phone_only'),
                         style: const TextStyle(color: brown, fontSize: 12),
@@ -103,8 +139,11 @@ class RestaurantRow extends StatelessWidget {
 
 /// One restaurant: its page from the CMS when it has one, else what the catalogue knows.
 class RestaurantScreen extends StatefulWidget {
-  const RestaurantScreen(this.r, {super.key});
+  const RestaurantScreen(this.r, {super.key, this.photo = ''});
   final Json r;
+
+  /// The tag of the photograph that flies here from the card.
+  final String photo;
 
   @override
   State<RestaurantScreen> createState() => _RestaurantScreenState();
@@ -112,6 +151,13 @@ class RestaurantScreen extends StatefulWidget {
 
 class _RestaurantScreenState extends State<RestaurantScreen> {
   Json? _detail;
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -148,12 +194,27 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
       body: Stack(
         children: [
           ListView(
+            controller: _scroll,
             padding: const EdgeInsets.only(bottom: 40),
             children: [
-              Pic(
-                d?['portrait'] ?? r['image'],
-                height: 440,
-                width: double.infinity,
+              _Head(
+                scroll: _scroll,
+                child: _FlyingPic(
+                  tag: widget.photo,
+                  // The page's own portrait takes over from the card's picture once it has come.
+                  child: Stack(
+                    children: [
+                      Pic(r['image'], height: 440, width: double.infinity),
+                      if (d?['portrait'] != null)
+                        Pic(
+                          d!['portrait'],
+                          height: 440,
+                          width: double.infinity,
+                          ground: Colors.transparent,
+                        ),
+                    ],
+                  ),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
@@ -161,15 +222,21 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (kicker != null) ...[
-                      Eyebrow(kicker),
+                      Reveal(index: 2, child: Eyebrow(kicker)),
                       const SizedBox(height: 10),
                     ],
-                    Semantics(
-                      header: true,
-                      child: Text(r['name'] as String, style: serif(42)),
+                    Reveal(
+                      index: 3,
+                      child: Semantics(
+                        header: true,
+                        child: Text(r['name'] as String, style: serif(42)),
+                      ),
                     ),
                     const SizedBox(height: 6),
-                    Text(r['type'] as String? ?? '', style: softText),
+                    Reveal(
+                      index: 4,
+                      child: Text(r['type'] as String? ?? '', style: softText),
+                    ),
                     const SizedBox(height: 16),
                     const GoldRule(),
                   ],
@@ -205,18 +272,20 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                 ),
               if (d?['story'] != null) ...[
                 const SizedBox(height: 36),
-                Padding(
-                  padding: side,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Eyebrow((d!['storyLabel'] as String?) ?? t('story')),
-                      const SizedBox(height: 12),
-                      Text(
-                        d['story'] as String,
-                        style: serif(20, color: ink).copyWith(height: 1.5),
-                      ),
-                    ],
+                Reveal(
+                  child: Padding(
+                    padding: side,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Eyebrow((d!['storyLabel'] as String?) ?? t('story')),
+                        const SizedBox(height: 12),
+                        Text(
+                          d['story'] as String,
+                          style: serif(20, color: ink).copyWith(height: 1.5),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -252,7 +321,8 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                       spacing: 14,
                       children: [
                         Eyebrow(t('offers')),
-                        for (final o in offers) OfferCard(o, picture: false),
+                        for (final o in offers)
+                          Reveal(child: OfferCard(o, picture: false)),
                       ],
                     ),
                   ),
@@ -262,8 +332,10 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                 const SizedBox(height: 40),
                 SectionTitle(t('more_at'), destName),
                 Rail(
+                  reveal: true,
                   children: [
-                    for (final x in more) RestaurantCard(x, width: 160),
+                    for (final x in more)
+                      RestaurantCard(x, width: 160, from: widget.photo),
                   ],
                 ),
               ],
@@ -299,6 +371,36 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                       onPressed: () => openLink('tel:${phone['tel']}'),
                     ),
             ),
+    );
+  }
+}
+
+/// The photograph at the head of the page: it follows the scroll at a slower pace, so the words pass over it, and
+/// grows a little when the page is pulled down.
+class _Head extends StatelessWidget {
+  const _Head({required this.scroll, required this.child});
+  final ScrollController scroll;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (still(context)) return child;
+    return ClipRect(
+      child: AnimatedBuilder(
+        animation: scroll,
+        builder: (_, child) {
+          final y = scroll.hasClients ? scroll.offset : 0.0;
+          return Transform.translate(
+            offset: Offset(0, y > 0 ? y * .4 : 0),
+            child: Transform.scale(
+              scale: y < 0 ? 1 - y / 440 : 1,
+              alignment: Alignment.bottomCenter,
+              child: child,
+            ),
+          );
+        },
+        child: child,
+      ),
     );
   }
 }

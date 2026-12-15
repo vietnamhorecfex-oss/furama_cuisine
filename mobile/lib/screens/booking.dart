@@ -2,27 +2,48 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../l10n.dart';
+import '../motion.dart';
 import '../state.dart';
 import '../ui.dart';
 import '../util.dart';
 import 'home.dart' show PrivacyLink;
 
-void openBooking(BuildContext context, {String? restaurantId, int? offerId}) {
+void openBooking(
+  BuildContext context, {
+  String? restaurantId,
+  int? offerId,
+  String? date,
+  String? time,
+}) {
   if (!app.restaurants.any((r) => r['bookingEnabled'] == true)) return;
   Navigator.push(
     context,
     MaterialPageRoute(
-      builder: (_) =>
-          BookingScreen(restaurantId: restaurantId, offerId: offerId),
+      builder: (_) => BookingScreen(
+        restaurantId: restaurantId,
+        offerId: offerId,
+        date: date,
+        time: time,
+      ),
     ),
   );
 }
 
 /// Step 1: restaurant, date, party and sitting, from GET /api/availability (never cached, as on the web).
 class BookingScreen extends StatefulWidget {
-  const BookingScreen({super.key, this.restaurantId, this.offerId});
+  const BookingScreen({
+    super.key,
+    this.restaurantId,
+    this.offerId,
+    this.date,
+    this.time,
+  });
   final String? restaurantId;
   final int? offerId;
+
+  /// A day and a sitting already chosen on the home screen; dropped when they have gone since.
+  final String? date;
+  final String? time;
 
   @override
   State<BookingScreen> createState() => _BookingScreenState();
@@ -35,8 +56,11 @@ class _BookingScreenState extends State<BookingScreen> {
   bool _failed = false;
   String? _date;
   int _guests = 2;
+  bool _more =
+      true; // the last tap added a guest: the number comes up, else down
   String? _meal;
   String? _time;
+  late String? _wanted = widget.time;
   int _seq = 0;
 
   List<Json> get _bookable =>
@@ -71,8 +95,11 @@ class _BookingScreenState extends State<BookingScreen> {
     final cal = await _latest(loadCalendar(_restaurant, app.lang));
     if (cal == null) return;
     final days = (cal['days'] as List).cast<Json>();
+    final free = days.where((d) => d['state'] == 'open');
     final open =
-        days.where((d) => d['state'] == 'open').firstOrNull ?? days.firstOrNull;
+        free.where((d) => d['date'] == widget.date).firstOrNull ??
+        free.firstOrNull ??
+        days.firstOrNull;
     setState(() {
       _calendar = cal;
       _date = open?['date'] as String?;
@@ -96,6 +123,18 @@ class _BookingScreenState extends State<BookingScreen> {
             (periods.where(usable).firstOrNull ?? periods.firstOrNull)?['meal']
                 as String?;
       }
+      final wanted = periods
+          .where(
+            (p) => (p['slots'] as List).any(
+              (s) => s['time'] == _wanted && s['bookable'] == true,
+            ),
+          )
+          .firstOrNull;
+      if (wanted != null && _date == widget.date) {
+        _meal = wanted['meal'] as String;
+        _time = _wanted;
+      }
+      _wanted = null;
     });
   }
 
@@ -105,6 +144,11 @@ class _BookingScreenState extends State<BookingScreen> {
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(),
       showDragHandle: true,
+      sheetAnimationStyle: const AnimationStyle(
+        curve: easeOut,
+        duration: Duration(milliseconds: 360),
+        reverseDuration: brisk,
+      ),
       isScrollControlled: true,
       builder: (sheet) => SafeArea(
         child: ConstrainedBox(
@@ -243,6 +287,7 @@ class _BookingScreenState extends State<BookingScreen> {
                           _guests > 1
                               ? () {
                                   _guests--;
+                                  _more = false;
                                   _loadDay();
                                 }
                               : null,
@@ -253,10 +298,16 @@ class _BookingScreenState extends State<BookingScreen> {
                             liveRegion: true,
                             label: t('guests_n', {'n': _guests}),
                             excludeSemantics: true,
-                            child: Text(
-                              '$_guests',
-                              textAlign: TextAlign.center,
-                              style: serif(24),
+                            child: ClipRect(
+                              child: Swap(
+                                from: Offset(0, _more ? .7 : -.7),
+                                child: Text(
+                                  '$_guests',
+                                  key: ValueKey(_guests),
+                                  textAlign: TextAlign.center,
+                                  style: serif(24),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -266,6 +317,7 @@ class _BookingScreenState extends State<BookingScreen> {
                           _guests < maxParty
                               ? () {
                                   _guests++;
+                                  _more = true;
                                   _loadDay();
                                 }
                               : null,
@@ -338,26 +390,33 @@ class _BookingScreenState extends State<BookingScreen> {
                               style: softText,
                             )
                           : LayoutBuilder(
+                              // Another day, party or meal brings another set of times: they come in one by one.
+                              key: ValueKey('$_date $_guests $_meal'),
                               builder: (context, box) => Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
                                 children: [
-                                  for (final s in slots)
-                                    ConstrainedBox(
-                                      // Four to a row, wider when large text needs it.
-                                      constraints: BoxConstraints(
-                                        minWidth: (box.maxWidth - 24) / 4 - .01,
-                                      ),
-                                      child: Choice(
-                                        s['time'] as String,
-                                        selected: s['time'] == _time,
-                                        strike: s['block'] == 'full',
-                                        onTap: s['bookable'] == true
-                                            ? () => setState(
-                                                () =>
-                                                    _time = s['time'] as String,
-                                              )
-                                            : null,
+                                  for (final (i, s) in slots.indexed)
+                                    Reveal(
+                                      index: i,
+                                      from: const Offset(0, 8),
+                                      child: ConstrainedBox(
+                                        // Four to a row, wider when large text needs it.
+                                        constraints: BoxConstraints(
+                                          minWidth:
+                                              (box.maxWidth - 24) / 4 - .01,
+                                        ),
+                                        child: Choice(
+                                          s['time'] as String,
+                                          selected: s['time'] == _time,
+                                          strike: s['block'] == 'full',
+                                          onTap: s['bookable'] == true
+                                              ? () => setState(
+                                                  () => _time =
+                                                      s['time'] as String,
+                                                )
+                                              : null,
+                                        ),
                                       ),
                                     ),
                                 ],
@@ -373,7 +432,10 @@ class _BookingScreenState extends State<BookingScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(when, style: softText),
+                Swap(
+                  from: const Offset(0, .3),
+                  child: Text(when, key: ValueKey(when), style: softText),
+                ),
                 const SizedBox(height: 10),
                 ActionButton(
                   t(_time == null ? 'pick_time' : 'continue'),
@@ -482,40 +544,32 @@ class _DayCell extends StatelessWidget {
       label: [shortDate(date, app.lang), tag].whereType<String>().join(', '),
       excludeSemantics: true,
       onTap: open ? onTap : null,
-      child: Material(
-        color: selected ? green : (open ? Colors.white : Colors.transparent),
-        shape: RoundedRectangleBorder(
-          side: BorderSide(color: selected ? green : (open ? chipLine : line)),
-        ),
-        child: InkWell(
-          onTap: open ? onTap : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 60, minHeight: 78),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 2,
-                children: [
-                  Text(
-                    weekday(date, app.lang),
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
+      child: ChoiceBox(
+        selected: selected,
+        onTap: open ? onTap : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 60, minHeight: 78),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 2,
+              children: [
+                Text(
+                  weekday(date, app.lang),
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                   ),
-                  Text(
-                    '${DateTime.parse(date).day}',
-                    style: serif(24, color: color),
-                  ),
-                  if (tag != null)
-                    Text(
-                      tag,
-                      style: const TextStyle(color: soft, fontSize: 11),
-                    ),
-                ],
-              ),
+                ),
+                Text(
+                  '${DateTime.parse(date).day}',
+                  style: serif(24, color: color),
+                ),
+                if (tag != null)
+                  Text(tag, style: const TextStyle(color: soft, fontSize: 11)),
+              ],
             ),
           ),
         ),
@@ -774,14 +828,21 @@ class _ContactScreenState extends State<ContactScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_error != null)
-                  Semantics(
-                    liveRegion: true,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(
-                        _error!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: errorText, fontSize: 13),
+                  Reveal(
+                    key: ValueKey(_error),
+                    from: const Offset(0, 8),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: errorText,
+                            fontSize: 13,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -840,99 +901,104 @@ class ConfirmedScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 40, 20, 24),
           child: Column(
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: gold),
-                ),
-                child: Icon(
-                  confirmed ? Icons.check : Icons.schedule,
-                  size: 28,
-                  color: green,
-                ),
-              ),
+              DrawnMark(confirmed: confirmed),
               const SizedBox(height: 20),
-              Eyebrow(t(confirmed ? 'status_confirmed' : 'status_requested')),
-              const SizedBox(height: 12),
-              Semantics(
-                header: true,
-                child: Text(
-                  t(confirmed ? 'title_confirmed' : 'title_requested'),
-                  textAlign: TextAlign.center,
-                  style: serif(32),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                t(confirmed ? 'lead_confirmed' : 'lead_requested'),
-                textAlign: TextAlign.center,
-                style: softText.copyWith(fontSize: 14),
-              ),
-              const SizedBox(height: 28),
-              Panel(
+              Reveal(
+                index: 3,
                 child: Column(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          Pic(r?['image'], width: 48, height: 48),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              b['restaurantName'] as String,
-                              style: serif(20),
-                            ),
-                          ),
-                        ],
+                    Eyebrow(
+                      t(confirmed ? 'status_confirmed' : 'status_requested'),
+                    ),
+                    const SizedBox(height: 12),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        t(confirmed ? 'title_confirmed' : 'title_requested'),
+                        textAlign: TextAlign.center,
+                        style: serif(32),
                       ),
                     ),
-                    const Divider(),
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          fact(
-                            t('date'),
-                            shortDate(b['date'] as String, app.lang),
-                            flex: 4,
-                          ),
-                          const VerticalDivider(width: 1),
-                          fact(t('time'), b['time'] as String),
-                          const VerticalDivider(width: 1),
-                          fact(t('guests'), '${b['guests']}'),
-                        ],
-                      ),
+                    const SizedBox(height: 12),
+                    Text(
+                      t(confirmed ? 'lead_confirmed' : 'lead_requested'),
+                      textAlign: TextAlign.center,
+                      style: softText.copyWith(fontSize: 14),
                     ),
-                    const Divider(),
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          Expanded(child: Eyebrow(t('code'), size: 10)),
-                          SelectableText(
-                            b['reference'] as String,
-                            style: small(size: 16, spacing: .1),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (phone != null || map != null) ...[
-                      const Divider(),
-                      ActionCells([
-                        if (phone != null)
-                          (
-                            Icons.call_outlined,
-                            t('call'),
-                            () => openLink('tel:${phone['tel']}'),
-                          ),
-                        if (map != null)
-                          (Icons.place_outlined, t('map'), () => openLink(map)),
-                      ]),
-                    ],
                   ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              Reveal(
+                index: 6,
+                from: const Offset(0, 36),
+                child: Panel(
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Pic(r?['image'], width: 48, height: 48),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                b['restaurantName'] as String,
+                                style: serif(20),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            fact(
+                              t('date'),
+                              shortDate(b['date'] as String, app.lang),
+                              flex: 4,
+                            ),
+                            const VerticalDivider(width: 1),
+                            fact(t('time'), b['time'] as String),
+                            const VerticalDivider(width: 1),
+                            fact(t('guests'), '${b['guests']}'),
+                          ],
+                        ),
+                      ),
+                      const Divider(),
+                      Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Expanded(child: Eyebrow(t('code'), size: 10)),
+                            SelectableText(
+                              b['reference'] as String,
+                              style: small(size: 16, spacing: .1),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (phone != null || map != null) ...[
+                        const Divider(),
+                        ActionCells([
+                          if (phone != null)
+                            (
+                              Icons.call_outlined,
+                              t('call'),
+                              () => openLink('tel:${phone['tel']}'),
+                            ),
+                          if (map != null)
+                            (
+                              Icons.place_outlined,
+                              t('map'),
+                              () => openLink(map),
+                            ),
+                        ]),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
+import '../motion.dart';
 import '../state.dart';
 import '../ui.dart';
 import 'home.dart' show OfferCard, StoryCard;
@@ -37,16 +38,19 @@ class NewsTab extends StatelessWidget {
           child: ListView(
             // Each tab keeps its own place.
             key: ValueKey(stories),
-            padding: const EdgeInsets.symmetric(vertical: 20),
+            padding: const EdgeInsets.only(top: 20, bottom: 88),
             children: stories
                 ? [
                     TwoColumns([for (final s in app.stories) StoryCard(s)]),
                   ]
                 : [
-                    for (final o in app.offers)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                        child: OfferCard(o),
+                    for (final (i, o) in app.offers.indexed)
+                      Reveal(
+                        index: i,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                          child: OfferCard(o),
+                        ),
                       ),
                   ],
           ),

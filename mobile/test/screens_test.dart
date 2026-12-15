@@ -8,9 +8,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:furama_dining/api.dart';
+import 'package:furama_dining/day.dart';
 import 'package:furama_dining/l10n.dart';
 import 'package:furama_dining/main.dart';
 import 'package:furama_dining/screens/booking.dart';
+import 'package:furama_dining/screens/chat.dart';
 import 'package:furama_dining/screens/restaurant.dart';
 import 'package:furama_dining/state.dart';
 import 'package:furama_dining/ui.dart';
@@ -26,6 +28,7 @@ import 'package:shared_preferences/shared_preferences.dart';
  * (it needs the network). Thai, Korean, Japanese and Chinese come from the
  * phone's fonts, so a shot in one of them needs a font file for it:
  *   SHOTS=C:/dir [SHOTS_LANG=th SHOTS_FONT=C:/NotoSansThai.ttf] flutter test test/screens_test.dart
+ * With SHOTS_FILM=1 it writes the movement instead: film-0000.png, film-0001.png… at 25 frames a second.
  */
 
 final _out = Platform.environment['SHOTS'];
@@ -46,10 +49,98 @@ final _root = GlobalKey();
 /// Writes the current frame.
 Future<void> _shot(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
+  await _write(tester, name);
+}
+
+int _frame = 0;
+
+/// Writes the next [ms] of movement.
+Future<void> _film(WidgetTester tester, int ms) async {
+  for (var at = 0; at < ms; at += 40) {
+    await _write(tester, 'film-${'${_frame++}'.padLeft(4, '0')}', ratio: 1);
+    await tester.pump(const Duration(milliseconds: 40));
+  }
+}
+
+/// A guest's way through the app, filmed.
+Future<void> _filmAll(WidgetTester tester) async {
+  Future<void> drag(Finder what, Offset by) async {
+    final finger = await tester.startGesture(tester.getCenter(what));
+    for (var i = 0; i < 15; i++) {
+      await finger.moveBy(by / 15);
+      await _film(tester, 40);
+    }
+    await finger.up();
+    await _film(tester, 600);
+  }
+
+  Finder page() => find.byType(Scrollable).hitTestable().first;
+
+  await _film(tester, 2000);
+  await tester.tap(find.text('English'));
+  await _film(tester, 600);
+  await tester.tap(find.text('Tiếng Việt'));
+  await _film(tester, 600);
+  await tester.ensureVisible(find.text(caps(t('start'))));
+  await tester.tap(find.text(caps(t('start'))));
+  await _film(tester, 1400);
+  await _film(tester, 1000); // the sun climbs to this hour
+  for (final by in [-300.0, -300.0, -300.0, 300.0]) {
+    await drag(find.byType(PageView), Offset(by, 0)); // the day, by hand
+  }
+  await tester.tap(find.byType(ChatButton));
+  await _film(tester, 1800);
+  await tester.tap(find.text(t('chat_q_suggest')));
+  await _film(tester, 1900);
+  await tester.tap(
+    find.widgetWithText(Choice, app.cuisines.first['label'] as String),
+  );
+  await _film(tester, 2400);
+  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+  await _film(tester, 700);
+  await drag(page(), const Offset(0, -560));
+  // A free table: one tap, and the day and the time are chosen.
+  await tester.tap(find.text('19:00').hitTestable().first);
+  await _film(tester, 2000);
+  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+  await _film(tester, 700);
+  await tester.tap(_tab(1));
+  await _film(tester, 900);
+  await tester.tap(find.byType(RestaurantRow).hitTestable().first);
+  await _film(tester, 1400);
+  await drag(page(), const Offset(0, -260));
+  await drag(page(), const Offset(0, 260));
+  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+  await _film(tester, 700);
+  await tester.tap(_tab(3));
+  await _film(tester, 900);
+  final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+  nav.push(
+    MaterialPageRoute<void>(
+      builder: (_) => const BookingScreen(restaurantId: 'taya-house'),
+    ),
+  );
+  await _film(tester, 1200);
+  await tester.tap(find.byIcon(Icons.add));
+  await _film(tester, 500);
+  nav.push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          ConfirmedScreen({...app.bookings.first, 'status': 'confirmed'}),
+    ),
+  );
+  await _film(tester, 2400);
+}
+
+Future<void> _write(
+  WidgetTester tester,
+  String name, {
+  double ratio = 2,
+}) async {
   await tester.runAsync(() async {
     final boundary =
         _root.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 2);
+    final image = await boundary.toImage(pixelRatio: ratio);
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     await File('$_out/$name.png').writeAsBytes(png!.buffer.asUint8List());
   });
@@ -81,6 +172,16 @@ Future<Map<String, String>> _prefetch() async {
   await get(
     '/api/availability?restaurant=taya-house&date=${open['date']}&guests=2&lang=$_lang',
   );
+
+  for (final r in (c['restaurants'] as List).cast<Json>()) {
+    await get('/api/availability?restaurant=${r['id']}&lang=$_lang');
+    await get(
+      '/api/availability?restaurant=${r['id']}&date=${evening.date}&guests=2&lang=$_lang',
+    );
+  }
+  app.content = c;
+  media.addAll(moments.map((m) => {'url': '/assets/${m.photo}.jpg'}));
+  app.content = null;
 
   imageCache.maximumSizeBytes = 1 << 30;
   for (final url in media.map(mediaUrl).whereType<String>().toSet()) {
@@ -154,17 +255,36 @@ void main() {
         RepaintBoundary(key: _root, child: const FuramaApp()),
       );
       await tester.runAsync(() async {
-        for (final asset in ['assets/welcome.jpg', 'assets/mark.png']) {
-          await precacheImage(AssetImage(asset), _root.currentContext!);
+        for (final name in ['welcome.jpg', 'mark.png']) {
+          await precacheImage(
+            AssetImage('assets/$name'),
+            _root.currentContext!,
+          );
         }
       });
+      if (Platform.environment['SHOTS_FILM'] != null) {
+        return _filmAll(tester);
+      }
       await _shot(tester, '01-welcome');
       await tester.ensureVisible(find.text(caps(t('start'))));
       await tester.tap(find.text(caps(t('start'))));
       await tester.pumpAndSettle();
       await _shot(tester, '02-home-a');
+      // The other hours of the day.
+      final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+      final here = pages.page!.round();
+      for (final (i, m) in moments.indexed) {
+        pages.jumpToPage(i);
+        await _shot(tester, '02-home-day-$i-${m.id}');
+      }
+      pages.jumpToPage(here);
+      await tester.pumpAndSettle();
       await _scroll(tester, 600);
       await _shot(tester, '03-home-b');
+      await tester.tap(find.text('19:00').hitTestable().first);
+      await _shot(tester, '03-home-b-time');
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
       await _scroll(tester, 700);
       await _shot(tester, '04-home-c');
 
@@ -173,6 +293,17 @@ void main() {
       await _shot(tester, '05-explore');
 
       final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+      // The last restaurant: an outlet a guest can only look up (no booking, perhaps no phone).
+      final outlet = app.restaurants.last;
+      app.setFilters(dest: outlet['dest'] as String);
+      await _shot(tester, '05-explore-outlets');
+      nav.push(
+        MaterialPageRoute<void>(builder: (_) => RestaurantScreen(outlet)),
+      );
+      await _shot(tester, '07-outlet');
+      nav.pop();
+      await tester.pumpAndSettle();
+      app.setFilters();
       nav.push(
         MaterialPageRoute<void>(
           builder: (_) => RestaurantScreen(app.restaurant('taya-house')!),
@@ -227,6 +358,18 @@ void main() {
       await _shot(tester, '13-stories');
 
       await tester.tap(_tab(0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ChatButton));
+      await _shot(tester, '15-chat');
+      await tester.tap(find.text(t('chat_q_suggest')));
+      await tester.pump(const Duration(seconds: 1));
+      await _shot(tester, '16-chat-taste');
+      await tester.tap(
+        find.widgetWithText(Choice, app.cuisines.first['label'] as String),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await _shot(tester, '17-chat-answer');
+      nav.pop();
       await tester.pumpAndSettle();
       await tester.tap(find.byType(LangMenu));
       await _shot(tester, '14-languages');

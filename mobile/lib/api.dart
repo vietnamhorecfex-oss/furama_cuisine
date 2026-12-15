@@ -64,6 +64,23 @@ Future<Json> loadDay(String restaurant, String date, int guests, String lang) =>
       'lang': lang,
     });
 
+/// POST /api/app/chat: the conversation, the guest's question last; {reply, restaurants: [id]}.
+Future<Json> askAssistant(String lang, List<Json> turns) async {
+  final res = await http
+      .post(
+        Uri.parse('$apiBase/api/app/chat'),
+        headers: {'content-type': 'application/json'},
+        body: jsonEncode({'lang': lang, 'turns': turns}),
+      )
+      .timeout(const Duration(seconds: 18));
+  if (res.statusCode == 404) throw ApiError(404, null);
+  final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
+  if (res.statusCode != 200) {
+    throw ApiError(res.statusCode, body['error'] as String?);
+  }
+  return body;
+}
+
 /// POST /api/reservations: {ok: true, data: {reference, date, status}} or {ok: false, code, params?}.
 /// Never throws: a lost connection is the web's own `network` code.
 Future<Json> submitBooking(Json body) async {

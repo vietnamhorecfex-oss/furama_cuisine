@@ -1,7 +1,7 @@
 name: furama_dining
 description: "Furama Dining World: the guest app (a thin client of the web's /api)."
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.5.0+5
 
 environment:
   sdk: ^3.13.2
