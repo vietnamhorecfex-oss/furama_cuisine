@@ -11,14 +11,19 @@ import 'package:furama_dining/api.dart';
 import 'package:furama_dining/day.dart';
 import 'package:furama_dining/l10n.dart';
 import 'package:furama_dining/main.dart';
+import 'package:furama_dining/member.dart';
 import 'package:furama_dining/screens/booking.dart';
 import 'package:furama_dining/screens/chat.dart';
+import 'package:furama_dining/screens/member.dart';
 import 'package:furama_dining/screens/restaurant.dart';
+import 'package:furama_dining/screens/sign_in.dart';
 import 'package:furama_dining/state.dart';
 import 'package:furama_dining/ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'member_test.dart' show sampleCard;
 
 /*
  * Screenshots of every screen against the live web (API_BASE), for checking
@@ -356,6 +361,39 @@ void main() {
 
       await tester.tap(find.text(t('stories')).first);
       await _shot(tester, '13-stories');
+
+      // The member card, when the web at API_BASE has the programme on; a made-up member.
+      if (app.members != null) {
+        Future<void> page(String name, Widget screen) async {
+          nav.push(MaterialPageRoute<void>(builder: (_) => screen));
+          await _shot(tester, name);
+        }
+
+        Future<void> card(int visits) async {
+          member.card = sampleCard(visits);
+          // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+          member.notifyListeners();
+          app.goTab(3);
+          await tester.pumpAndSettle();
+        }
+
+        await tester.tap(_tab(4));
+        await _shot(tester, '20-card-join');
+        await page('21-card-sign-in', const SignInScreen());
+        nav.pop();
+        for (final visits in [2, 5, 8]) {
+          await card(visits);
+          await _shot(tester, '22-card-$visits');
+        }
+        await page('23-card-details', const MemberScreen());
+        nav.pop();
+        await card(2);
+        await page('24-card-code', const CodeScreen());
+        await card(3);
+        await _shot(tester, '25-card-scanned');
+        nav.pop();
+        await tester.pumpAndSettle();
+      }
 
       await tester.tap(_tab(0));
       await tester.pumpAndSettle();

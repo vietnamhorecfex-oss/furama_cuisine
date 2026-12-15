@@ -7,7 +7,7 @@ import { getPolicyVersion } from '@/lib/server/content/legal';
 import { getRestaurants } from '@/lib/server/content/restaurants';
 import { getStrings } from '@/lib/server/content/strings';
 import { openChannels } from '@/lib/server/member/channels';
-import { membersEnabled } from '@/lib/server/member/settings';
+import { openTiers } from '@/lib/server/member/settings';
 
 /*
  * What the mobile app (mobile/) shows, for one language: the guest site's own
@@ -24,15 +24,15 @@ const ERROR_KEYS = BOOKING_ERROR_CODES.map((c) => `error.${c}` as const);
 export async function GET(request: Request) {
   const locale = guestLocale(new URL(request.url).searchParams.get('lang') ?? '');
   try {
-    const [restaurants, home, policy, text, members] = await Promise.all([
+    const [restaurants, home, policy, text, tiers] = await Promise.all([
       getRestaurants(locale),
       getHomeContent(locale),
       getPolicyVersion(locale),
       getStrings(locale, [...POLICY_KEYS, ...ERROR_KEYS]),
       // The one uncached read here: a database that is away must not take the cached restaurants down with it.
-      membersEnabled(getPool()).catch((err) => {
+      openTiers(getPool()).catch((err) => {
         console.error('app_content_members_failed', { name: err instanceof Error ? err.name : typeof err });
-        return false;
+        return null;
       }),
     ]);
     return NextResponse.json(
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
         errors: Object.fromEntries(BOOKING_ERROR_CODES.map((c) => [c, text[`error.${c}`]])),
         errorParams: bookingErrorParams(''),
         // The member card: null while the programme is off, and the app then shows no sign of it.
-        members: members ? { channels: openChannels(), consent: text['member.consent'] } : null,
+        members: tiers ? { channels: openChannels(), consent: text['member.consent'], tiers } : null,
         policy: { version: policy.version, locale: policy.consentLocale, notice: text['booking.privacy_notice'], consent: text['booking.consent'] },
       },
       { headers: { 'cache-control': 'public, max-age=300' } },

@@ -56,7 +56,7 @@ export async function requestCode(
 export type NewProfile = { name: string; phone: string | null; consentVersion: string | null; consentLocale: string | null };
 
 export type SignInResult =
-  | { ok: true; token: string }
+  | { ok: true; token: string; memberId: string }
   /** The code is right and nobody has this address: ask for the profile, then send the same code again with it. */
   | { ok: false; code: 'profile_needed' }
   | { ok: false; code: 'wrong_code' | 'expired_code' };
@@ -111,7 +111,7 @@ export async function signIn(
       memberId,
       SESSION_DAYS,
     ]);
-    return { ok: true, token };
+    return { ok: true, token, memberId };
   });
 }
 

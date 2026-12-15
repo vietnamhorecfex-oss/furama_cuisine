@@ -2,6 +2,7 @@ import { getPool } from '@/db/client';
 import { guarded, reply } from '@/lib/server/member/http';
 import { refusedField, SignInBody } from '@/lib/server/member/input';
 import { signIn, signOut } from '@/lib/server/member/login';
+import { loadCard } from '@/lib/server/member/members';
 
 /*
  * Signing in and out of the app. A newcomer's right code answers
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
       locale: lang,
       profile: profile ? { name: profile.name, phone: profile.phone, consentVersion: profile.consentVersion ?? null, consentLocale: profile.consentLocale ?? null } : null,
     });
-    if (result.ok) return reply(200, { token: result.token });
+    if (result.ok) return reply(200, { token: result.token, card: await loadCard(getPool(), { id: result.memberId }) });
     return reply(result.code === 'profile_needed' ? 409 : 401, { error: result.code });
   });
 }

@@ -6,9 +6,11 @@ import 'screens/booking.dart';
 import 'screens/chat.dart';
 import 'screens/explore.dart';
 import 'screens/home.dart';
+import 'screens/member.dart';
 import 'screens/mine.dart';
 import 'screens/news.dart';
 import 'l10n.dart';
+import 'member.dart';
 import 'motion.dart';
 import 'state.dart';
 import 'ui.dart';
@@ -341,6 +343,20 @@ class Shell extends StatelessWidget {
                           Text(t('load_error'), textAlign: TextAlign.center),
                           const SizedBox(height: 16),
                           ActionButton(t('retry'), onPressed: app.reload),
+                          // No network at the restaurant's door: the kept card still opens.
+                          if (member.signedIn) ...[
+                            const SizedBox(height: 10),
+                            ActionButton(
+                              t('my_code'),
+                              outlined: true,
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const CodeScreen(),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -442,7 +458,9 @@ class _TabBar extends StatelessWidget {
                   primary: true,
                 ),
                 tab(2, Icons.newspaper_outlined, t('offers')),
-                tab(3, Icons.bookmark_border, t('tab_mine')),
+                app.members == null
+                    ? tab(3, Icons.bookmark_border, t('tab_mine'))
+                    : tab(3, Icons.qr_code_2, t('tab_card')),
               ],
             ),
             // The gold line slides to the chosen tab, over "Reserve", which is no tab.

@@ -289,7 +289,8 @@ describe.skipIf(!TEST_DATABASE_URL)('members (database)', () => {
       const noConsent = await call(signInRoute, 'POST', { ...address, code, profile: { ...profile, consent: false } });
       expect([noConsent.status, await noConsent.json()]).toEqual([400, { error: 'invalid', field: 'consent' }]);
       const joined = await call(signInRoute, 'POST', { ...address, code, profile });
-      const { token } = (await joined.json()) as { token: string };
+      const { token, card } = (await joined.json()) as { token: string; card: { name: string } };
+      expect(card.name).toBe('Minh');
 
       expect(await (await call(cardRoute, 'GET', undefined, token)).json()).toMatchObject({ name: 'Minh', phone: '+84905123456', visits: 0, tier: { id: 'hai-van' }, tiers: expect.any(Array) });
       expect(await (await call(profileRoute, 'PATCH', { name: 'Minh Trần', phone: '' }, token)).json()).toMatchObject({ name: 'Minh Trần', phone: null });

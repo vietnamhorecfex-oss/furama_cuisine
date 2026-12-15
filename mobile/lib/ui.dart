@@ -428,6 +428,106 @@ class ActionButton extends StatelessWidget {
   );
 }
 
+/// A labelled field of a form. One node for a screen reader: the label names the field.
+class Field extends StatelessWidget {
+  const Field(
+    this.label,
+    this.controller, {
+    super.key,
+    required this.maxLength,
+    this.keyboard,
+    this.autofill,
+    this.capitalization = TextCapitalization.none,
+    this.lines = 1,
+    this.autofocus = false,
+    this.check,
+  });
+  final String label;
+  final TextEditingController controller;
+  final int maxLength;
+  final TextInputType? keyboard;
+  final String? autofill;
+  final TextCapitalization capitalization;
+  final int lines;
+  final bool autofocus;
+  final String? Function(String)? check;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: controller,
+            autofocus: autofocus,
+            decoration: const InputDecoration(counterText: ''),
+            keyboardType: keyboard,
+            autofillHints: autofill == null ? null : [autofill!],
+            textCapitalization: capitalization,
+            textInputAction: lines == 1 ? TextInputAction.next : null,
+            maxLines: lines,
+            maxLength: maxLength,
+            validator: check == null ? null : (v) => check!(v ?? ''),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The box a guest ticks to agree.
+class Consent extends StatelessWidget {
+  const Consent(
+    this.text, {
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+  final String text;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => CheckboxListTile(
+    value: value,
+    onChanged: (v) => onChanged(v ?? false),
+    controlAffinity: ListTileControlAffinity.leading,
+    contentPadding: EdgeInsets.zero,
+    horizontalTitleGap: 8,
+    title: Text(text, style: const TextStyle(fontSize: 13, height: 1.5)),
+  );
+}
+
+/// What went wrong, above the button that would try again; read out when it appears.
+class FormError extends StatelessWidget {
+  const FormError(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Reveal(
+    key: ValueKey(text),
+    from: const Offset(0, 8),
+    child: Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: errorText, fontSize: 13),
+        ),
+      ),
+    ),
+  );
+}
+
 /// The white bar at the foot of a screen that holds its action.
 class BottomBar extends StatelessWidget {
   const BottomBar({super.key, required this.child});

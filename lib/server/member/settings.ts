@@ -34,6 +34,11 @@ export async function membersEnabled(db: Db): Promise<boolean> {
   return rows[0]?.enabled ?? false;
 }
 
+/** The tiers while the programme is on, or null: what a guest without a card may see. */
+export async function openTiers(db: Db): Promise<MemberTier[] | null> {
+  return (await membersEnabled(db)) ? listTiers(db) : null;
+}
+
 export async function getMemberSettings(db: Db): Promise<MemberSettings> {
   const { rows } = await db.query<{ enabled: boolean; token: string }>(`SELECT enabled, ${US('updated_at')} AS token FROM member_settings`);
   const taking = await db.query<{ id: string }>('SELECT restaurant_id AS id FROM member_restaurants ORDER BY 1');

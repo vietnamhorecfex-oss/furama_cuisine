@@ -7,11 +7,13 @@ import '../state.dart';
 import '../ui.dart';
 import '../util.dart';
 import 'booking.dart';
+import 'member.dart';
 
 String _when(Json b) =>
     '${shortDate(b['date'] as String, app.lang)} · ${b['time']} · ${t('guests_n', {'n': b['guests']})}';
 
-/// The bookings sent from this phone: upcoming first, then past ones to book again.
+/// The member card, when the web has the programme on; then the bookings sent from this phone: upcoming first,
+/// then past ones to book again.
 class MineTab extends StatelessWidget {
   const MineTab({super.key});
 
@@ -33,21 +35,25 @@ class MineTab extends StatelessWidget {
         .where((b) => (b['date'] as String).compareTo(today) < 0)
         .toList();
 
+    final card = app.members != null;
     Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 88),
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
       child: Semantics(header: true, child: Eyebrow(text)),
     );
 
     return Column(
       children: [
-        PageHeader(t('mine_title'), note: t('mine_note')),
+        card
+            ? PageHeader(t('card_title'))
+            : PageHeader(t('mine_title'), note: t('mine_note')),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 88),
             children: [
+              if (card) const CardSection(),
               if (app.bookings.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 80),
+                  padding: EdgeInsets.only(top: card ? 40 : 80),
                   child: Column(
                     children: [
                       const GoldRule(),
@@ -66,6 +72,14 @@ class MineTab extends StatelessWidget {
                   ),
                 )
               else ...[
+                if (card)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 36),
+                    child: Semantics(
+                      header: true,
+                      child: Text(t('mine_title'), style: serif(26)),
+                    ),
+                  ),
                 if (upcoming.isNotEmpty) ...[
                   heading(t('upcoming')),
                   for (final (i, b) in upcoming.indexed)

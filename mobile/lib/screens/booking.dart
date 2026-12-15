@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../l10n.dart';
+import '../member.dart';
 import '../motion.dart';
 import '../state.dart';
 import '../ui.dart';
@@ -590,9 +591,10 @@ class ContactScreen extends StatefulWidget {
 class _ContactScreenState extends State<ContactScreen> {
   final _form = GlobalKey<FormState>();
   final _consentBox = GlobalKey();
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
-  final _email = TextEditingController();
+  // A member's card already knows who is coming.
+  final _name = TextEditingController(text: member.card?['name'] as String?);
+  final _phone = TextEditingController(text: member.card?['phone'] as String?);
+  final _email = TextEditingController(text: member.card?['email'] as String?);
   final _note = TextEditingController();
   bool _consent = false;
   bool _sending = false;
@@ -672,43 +674,6 @@ class _ContactScreenState extends State<ContactScreen> {
     }
   }
 
-  Widget _field(
-    String label,
-    TextEditingController controller, {
-    required int maxLength,
-    TextInputType? keyboard,
-    String? autofill,
-    TextCapitalization capitalization = TextCapitalization.none,
-    int lines = 1,
-    String? Function(String)? check,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
-    // One node for a screen reader: the label names the field.
-    child: MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-          ),
-          const SizedBox(height: 8),
-          TextFormField(
-            controller: controller,
-            decoration: const InputDecoration(counterText: ''),
-            keyboardType: keyboard,
-            autofillHints: autofill == null ? null : [autofill],
-            textCapitalization: capitalization,
-            textInputAction: lines == 1 ? TextInputAction.next : null,
-            maxLines: lines,
-            maxLength: maxLength,
-            validator: check == null ? null : (v) => check(v ?? ''),
-          ),
-        ],
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final b = widget.booking;
@@ -760,7 +725,7 @@ class _ContactScreenState extends State<ContactScreen> {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    _field(
+                    Field(
                       t('name'),
                       _name,
                       maxLength: 120,
@@ -768,7 +733,7 @@ class _ContactScreenState extends State<ContactScreen> {
                       capitalization: TextCapitalization.words,
                       check: (v) => validName(v) ? null : t('err_name'),
                     ),
-                    _field(
+                    Field(
                       t('phone'),
                       _phone,
                       maxLength: 40,
@@ -776,7 +741,7 @@ class _ContactScreenState extends State<ContactScreen> {
                       autofill: AutofillHints.telephoneNumber,
                       check: (v) => validPhone(v) ? null : t('err_phone'),
                     ),
-                    _field(
+                    Field(
                       t('email'),
                       _email,
                       maxLength: 254,
@@ -784,7 +749,7 @@ class _ContactScreenState extends State<ContactScreen> {
                       autofill: AutofillHints.email,
                       check: (v) => validEmail(v) ? null : t('err_email'),
                     ),
-                    _field(t('note'), _note, maxLength: 1000, lines: 3),
+                    Field(t('note'), _note, maxLength: 1000, lines: 3),
                     Material(
                       key: _consentBox,
                       color: sand,
@@ -798,20 +763,10 @@ class _ContactScreenState extends State<ContactScreen> {
                                 app.policy['notice'] as String,
                                 style: softText,
                               ),
-                            CheckboxListTile(
+                            Consent(
+                              (app.policy['consent'] as String?) ?? '',
                               value: _consent,
-                              onChanged: (v) =>
-                                  setState(() => _consent = v ?? false),
-                              controlAffinity: ListTileControlAffinity.leading,
-                              contentPadding: EdgeInsets.zero,
-                              horizontalTitleGap: 8,
-                              title: Text(
-                                (app.policy['consent'] as String?) ?? '',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  height: 1.5,
-                                ),
-                              ),
+                              onChanged: (v) => setState(() => _consent = v),
                             ),
                             const PrivacyLink(),
                           ],
@@ -827,25 +782,7 @@ class _ContactScreenState extends State<ContactScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_error != null)
-                  Reveal(
-                    key: ValueKey(_error),
-                    from: const Offset(0, 8),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: errorText,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                if (_error != null) FormError(_error!),
                 ActionButton(
                   t(_sending ? 'sending' : 'send'),
                   onPressed: _sending ? null : _submit,

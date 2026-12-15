@@ -1,7 +1,7 @@
 name: furama_dining
 description: "Furama Dining World: the guest app (a thin client of the web's /api)."
 publish_to: 'none'
-version: 0.5.0+5
+version: 0.6.0+6
 
 environment:
   sdk: ^3.13.2
@@ -12,6 +12,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   http: ^1.7.0
+  qr: ^4.0.1
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
 

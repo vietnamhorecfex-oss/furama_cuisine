@@ -4,13 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'member.dart';
 import 'util.dart';
 
 /*
  * The app's one piece of shared state: the language, the content the web
  * serves for it, the tab and the Explore filters, and the bookings made on
- * this phone. Guests have no account (as on the web), so "My bookings" is
- * what this device sent; the guest's own details are never stored.
+ * this phone. A booking needs no account (as on the web), so "My bookings" is
+ * what this device sent, without the guest's own details. The member card,
+ * for those who want one, is member.dart's.
  */
 class AppState extends ChangeNotifier {
   late SharedPreferences _prefs;
@@ -32,6 +34,7 @@ class AppState extends ChangeNotifier {
     bookings = (_prefs.getStringList('bookings') ?? [])
         .map((s) => jsonDecode(s) as Json)
         .toList();
+    member.init(_prefs);
     reload();
   }
 
@@ -66,6 +69,7 @@ class AppState extends ChangeNotifier {
   void goTab(int i, {String? cuisine, String? dest, bool stories = false}) {
     tab = i;
     if (i == 2) newsStories = stories;
+    if (i == 3) member.refresh();
     if (i == 1) {
       cuisineFilter = cuisine;
       destFilter = dest;
@@ -94,6 +98,9 @@ class AppState extends ChangeNotifier {
   List<Json> get offers => _list('offers');
   List<Json> get stories => _list('stories');
   List<Json> get experiences => _list('experiences');
+
+  /// The member programme {channels, consent, tiers}, or null while it is switched off: then the app shows no sign of it.
+  Json? get members => content?['members'] as Json?;
   Json get policy => (content?['policy'] as Json?) ?? const {};
 
   Json? restaurant(String? id) =>

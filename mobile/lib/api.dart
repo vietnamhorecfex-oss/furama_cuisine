@@ -81,6 +81,33 @@ Future<Json> askAssistant(String lang, List<Json> turns) async {
   return body;
 }
 
+/// The member's card (app/api/app/member/*): the answer, or an ApiError with the server's short code.
+Future<Json> memberCall(
+  String method,
+  String path, {
+  String? token,
+  Json? body,
+}) async {
+  final req = http.Request(method, Uri.parse('$apiBase/api/app/member$path'));
+  if (token != null) req.headers['authorization'] = 'Bearer $token';
+  if (body != null) {
+    req.headers['content-type'] = 'application/json';
+    req.body = jsonEncode(body);
+  }
+  final client = http.Client();
+  try {
+    final res = await client
+        .send(req)
+        .then(http.Response.fromStream)
+        .timeout(const Duration(seconds: 20));
+    final answer = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
+    if (res.statusCode == 200) return answer;
+    throw ApiError(res.statusCode, answer['error'] as String?);
+  } finally {
+    client.close();
+  }
+}
+
 /// POST /api/reservations: {ok: true, data: {reference, date, status}} or {ok: false, code, params?}.
 /// Never throws: a lost connection is the web's own `network` code.
 Future<Json> submitBooking(Json body) async {
