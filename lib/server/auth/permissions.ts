@@ -18,7 +18,9 @@ export const statement = {
   reservations: ['read', 'update', 'create', 'note', 'configure', 'auto-confirm', 'purge-test'],
   /** Service periods, capacity and closures. */
   schedule: ['read', 'update'],
-  /** Booking, notification and AI settings. */
+  /** Furama members: `check-in` = the front desk's screen; `read` = the list; `delete` = erase one for good. */
+  members: ['check-in', 'read', 'delete'],
+  /** Booking, notification, AI and member settings. */
   settings: ['read', 'update'],
   /** The site-wide audit log (/admin/audit). Per-record history is content:read. */
   audit: ['read'],
@@ -30,26 +32,31 @@ const editorStatements = {
   content: ['read', 'update', 'restore', 'ai'],
   reservations: ['read', 'update', 'create', 'note', 'configure'],
   schedule: ['read', 'update'],
+  members: ['check-in', 'read'],
 } as const;
 
 export const editor = ac.newRole(editorStatements);
 
+/** The front desk of a restaurant: checks members in, and sees nothing else of the admin. */
+export const reception = ac.newRole({ members: ['check-in'] });
+
 export const admin = ac.newRole({
   ...editorStatements,
   reservations: [...editorStatements.reservations, 'auto-confirm', 'purge-test'],
+  members: [...editorStatements.members, 'delete'],
   settings: ['read', 'update'],
   audit: ['read'],
   user: ['create', 'list', 'get', 'update', 'set-role', 'ban', 'delete', 'set-password'],
   session: ['list', 'revoke', 'delete'],
 });
 
-export const roles = { admin, editor };
+export const roles = { admin, editor, reception };
 
-export const STAFF_ROLES = ['admin', 'editor'] as const;
+export const STAFF_ROLES = ['admin', 'editor', 'reception'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export function isStaffRole(value: unknown): value is StaffRole {
-  return value === 'admin' || value === 'editor';
+  return (STAFF_ROLES as readonly unknown[]).includes(value);
 }
 
 type Statement = typeof statement;

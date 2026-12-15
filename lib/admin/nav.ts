@@ -19,12 +19,15 @@ export type NavItem = { href: string; label: string; group: NavGroup; permission
 export const ADMIN_NAV: readonly NavItem[] = [
   { href: '/admin', label: 'Tổng quan', group: 'ops' },
   { href: '/admin/reservations', label: 'Đặt bàn', group: 'ops', permission: { reservations: ['read'] } },
+  { href: '/admin/check-in', label: 'Check-in', group: 'ops', permission: { members: ['check-in'] } },
+  { href: '/admin/members', label: 'Thành viên', group: 'ops', permission: { members: ['read'] } },
   { href: '/admin/restaurants', label: 'Nhà hàng', group: 'ops', permission: { schedule: ['read'] } },
   { href: '/admin/content', label: 'Nội dung', group: 'web', permission: { content: ['read'] } },
   { href: '/admin/media', label: 'Thư viện', group: 'web', permission: { content: ['read'] } },
   { href: '/admin/translations', label: 'Bản dịch', group: 'web', permission: { content: ['read'] } },
   { href: '/admin/settings/booking', label: 'Cài đặt đặt bàn', group: 'system', permission: { settings: ['read'] } },
   { href: '/admin/settings/notifications', label: 'Thông báo email', group: 'system', permission: { settings: ['read'] } },
+  { href: '/admin/settings/members', label: 'Hạng và quà', group: 'system', permission: { settings: ['read'] } },
   { href: '/admin/settings/ai', label: 'AI', group: 'system', permission: { settings: ['read'] } },
   { href: '/admin/users', label: 'Nhân viên', group: 'system', permission: { user: ['list'] } },
   { href: '/admin/audit', label: 'Nhật ký', group: 'system', permission: { audit: ['read'] } },
@@ -47,4 +50,4 @@ export function navGroupsFor(role: StaffRole): NavLinkGroup[] {
   })).filter((g) => g.items.length > 0);
 }
 
-export const ROLE_LABELS: Record<StaffRole, string> = { admin: 'Admin', editor: 'Editor' };
+export const ROLE_LABELS: Record<StaffRole, string> = { admin: 'Admin', editor: 'Editor', reception: 'Lễ tân' };

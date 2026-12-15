@@ -2638,6 +2638,22 @@ fieldset.a-field legend {
   text-decoration: underline;
 }
 
+/* Without the time in front: what, then its button, tag or day; on a narrow phone too. */
+.a-mini-list.a-mini-list--pair li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* A guest's email has no space to break at. */
+.a-mini-who,
+.a-contact {
+  overflow-wrap: anywhere;
+}
+
+/* The answer to a check-in stands between the question and its button. */
+.a-card-row > .a-notice {
+  margin-bottom: 12px;
+}
+
 /* Guests · restaurant · code: wraps under itself rather than cut the code off with "…" (two columns on a laptop
    leave it about 240px). */
 .a-mini-who small {

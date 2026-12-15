@@ -49,6 +49,7 @@ export function InviteForm() {
           <label htmlFor={`${uid}-role`}>Vai trò</label>
           <select id={`${uid}-role`} name="role" defaultValue="editor">
             <option value="editor">Editor</option>
+            <option value="reception">Lễ tân</option>
             <option value="admin">Admin</option>
           </select>
         </div>

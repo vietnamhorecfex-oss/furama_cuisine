@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { getPool } from '@/db/client';
 import { formatShortDayVi, todayVi } from '@/lib/admin/format';
 import { roleCan } from '@/lib/server/auth/permissions';
@@ -87,6 +88,8 @@ function BookingLine({ row, showDay, canConfirm }: { row: OverviewRow; showDay: 
  */
 export default async function OverviewPage() {
   const staff = await verifySession();
+  // The front desk has one screen, and nothing to read here.
+  if (staff.role === 'reception') redirect('/admin/check-in');
   const pool = getPool();
   const failed = roleCan(staff.role, { user: ['list'] }) ? (await listOpenInvitations(pool)).filter((i) => i.email_error !== null) : [];
   // Today is Da Nang's date, whatever the server's timezone.

@@ -36,6 +36,7 @@ const OFFER_ACCEPTANCE: [string, string] = [
 const NEVER_DELETED = 'restaurants are never deleted, only archived (F10, R22): no path deletes the parent';
 const AI_KEEPS_ROWS = 'phase 9: removing staff or a job only clears the name on an AI row; the spend stays in the ledger (no delete path is tested before phase 9’s own tasks)';
 const BOOKINGS = 'bookings are never deleted before phase 10’s retention (spec §11): no phase-7 path deletes the parent';
+const MEMBER_ERASED: [string, string] = ['test/integration/members.test.ts', 'erases a member whole: card, visits, gifts, sessions; the log keeps no name or address'];
 
 const FK_MATRIX: Record<string, Covered> = {
   // Files (spec §5.2): RESTRICT on every column that shows one; the library refuses a delete while one does (AC3).
@@ -145,6 +146,13 @@ const FK_MATRIX: Record<string, Covered> = {
   ai_jobs_created_by_fkey: { action: 'n', none: AI_KEEPS_ROWS },
   ai_usage_actor_id_fkey: { action: 'n', none: AI_KEEPS_ROWS },
   ai_usage_job_id_fkey: { action: 'n', none: AI_KEEPS_ROWS },
+  // Migration 018: a member who leaves takes everything of theirs along.
+  member_sessions_member_id_fkey: { action: 'c', test: MEMBER_ERASED },
+  member_check_ins_member_id_fkey: { action: 'c', test: MEMBER_ERASED },
+  member_rewards_member_id_fkey: { action: 'c', test: MEMBER_ERASED },
+  member_rewards_tier_id_fkey: { action: 'a', none: 'the tiers are a fixed set (migration 018): staff rename them, no path deletes one' },
+  member_check_ins_restaurant_id_fkey: { action: 'a', none: NEVER_DELETED },
+  member_restaurants_restaurant_id_fkey: { action: 'c', none: NEVER_DELETED },
 };
 
 const ROOT = join(__dirname, '..', '..');

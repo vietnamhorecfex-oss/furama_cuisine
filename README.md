@@ -904,6 +904,36 @@ for it before that.
 
 **Rollback:** switch the feature off; leave 017 in place.
 
+### Migration 018 (Furama members)
+
+`018_members.sql` adds the member programme of the mobile app: sign-in with a
+one-time code, the QR card, check-ins, the four tiers with their gifts, and
+the staff role "Lễ tân". It only adds (and widens two role checks and the
+audit log's action check), in one transaction, and is safe to run again.
+
+**018 first, then the deploy.** Without 018 the new admin screens fail and the
+role "Lễ tân" cannot be saved; the guest app only lacks its card.
+The programme itself stays **off** until an admin ticks it at
+`/admin/settings/members`; until then the app shows no sign of it.
+
+- **Apply:** `DATABASE_URL_UNPOOLED=<production's direct URL> node scripts/migrate.mjs`
+  (it prints `✓ 018_members.sql`).
+- **Check:** `SELECT (SELECT enabled FROM member_settings) AS enabled, (SELECT count(*) FROM member_tiers) AS tiers, (SELECT count(*) FROM member_restaurants) AS restaurants`
+  returns `f`, `4` and the number of restaurants of the resort and Furama Dining House.
+- **Before switching it on:** a lawyer approves the policy (it has to name the
+  programme: name, email, phone number, visits) and the consent line
+  `member.consent`; the restaurants agree to the gifts (018 seeds samples);
+  each front desk has a "Lễ tân" account; a code arrives in a Gmail and an
+  Outlook inbox within a minute, not in spam.
+- **Email:** the codes go through the same SMTP as the staff emails, at once,
+  not through the outbox.
+- **Zalo, SMS:** no provider yet. Write its sender in
+  `lib/server/member/channels.ts`; the app then offers the choice by itself.
+
+**Rollback:** untick the programme; leave 018 in place. Give every "Lễ tân"
+account another role before going back to code older than 018: that code does
+not know the role and locks the account out.
+
 ### Content packs
 
 A content pack is a reviewed JSON file of edits to the content the migrations

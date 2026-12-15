@@ -49,6 +49,7 @@ const ADMIN_ONLY_ACTIONS = [
   'app/admin/(shell)/settings/booking/actions.ts',
   'app/admin/(shell)/settings/notifications/actions.ts',
   'app/admin/(shell)/settings/ai/actions.ts',
+  'app/admin/(shell)/settings/members/actions.ts',
   'app/admin/(shell)/restaurants/[id]/booking/auto-confirm-actions.ts',
 ];
 
@@ -81,6 +82,17 @@ const BOOKING_ACTIONS: Record<string, Record<string, { permission: object; edito
   },
   'app/admin/(shell)/settings/booking/actions.ts': {
     saveSettings: { permission: { settings: ['update'] }, editor: false },
+  },
+  // Furama members: the desk's actions, open to "Lễ tân" too; erasing a member is the Admin's.
+  'app/admin/(shell)/check-in/actions.ts': {
+    checkInMember: { permission: { members: ['check-in'] }, editor: true },
+    cancelMemberCheckIn: { permission: { members: ['check-in'] }, editor: true },
+    redeemMemberReward: { permission: { members: ['check-in'] }, editor: true },
+    searchMembers: { permission: { members: ['check-in'] }, editor: true },
+    eraseMember: { permission: { members: ['delete'] }, editor: false },
+  },
+  'app/admin/(shell)/settings/members/actions.ts': {
+    saveMembers: { permission: { settings: ['update'] }, editor: false },
   },
   // Phase 5: "Gửi lại" is a booking action for both roles; "Cài đặt … thông báo" is Admin only (spec §7.1),
   // and "Gửi email thử" sends to any address typed.

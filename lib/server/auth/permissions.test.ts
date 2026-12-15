@@ -8,6 +8,7 @@ const BOTH: Permissions[] = [
   { reservations: ['read', 'update', 'create', 'note'] },
   { schedule: ['read', 'update'] }, // service periods, capacity, closures
   { reservations: ['configure'] }, // per-restaurant booking switch and overrides
+  { members: ['check-in', 'read'] }, // Furama members: the desk and the list
 ];
 const ADMIN_ONLY: Permissions[] = [
   { reservations: ['auto-confirm'] },
@@ -19,6 +20,7 @@ const ADMIN_ONLY: Permissions[] = [
   { user: ['delete'] },
   { audit: ['read'] },
   { reservations: ['purge-test'] },
+  { members: ['delete'] },
 ];
 
 describe('roleCan', () => {
@@ -45,6 +47,16 @@ describe('roleCan', () => {
     for (const action of statement.session) expect(roleCan('editor', { session: [action] })).toBe(false);
     for (const action of statement.settings) expect(roleCan('editor', { settings: [action] })).toBe(false);
     expect(roleCan('editor', { audit: ['read'] })).toBe(false);
+  });
+
+  it('gives the front desk the check-in and nothing else', () => {
+    expect(roleCan('reception', { members: ['check-in'] })).toBe(true);
+    for (const p of [...BOTH, ...ADMIN_ONLY]) expect(roleCan('reception', p), JSON.stringify(p)).toBe(false);
+    for (const [area, actions] of Object.entries(statement)) {
+      for (const action of actions) {
+        if (area !== 'members' || action !== 'check-in') expect(roleCan('reception', { [area]: [action] }), `${area}:${action}`).toBe(false);
+      }
+    }
   });
 
   it('denies unknown, empty and missing roles', () => {

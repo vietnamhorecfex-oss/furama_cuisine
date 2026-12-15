@@ -21,6 +21,11 @@ const ACTIONS: Record<string, string> = {
   'staff.ban': 'Khóa tài khoản',
   'staff.unban': 'Mở khóa tài khoản',
   'staff.remove': 'Xóa tài khoản',
+  // Furama members (lib/server/member).
+  'member.check_in': 'Check-in thành viên',
+  'member.check_in_cancel': 'Hủy check-in',
+  'member.gift': 'Đổi quà thành viên',
+  'member.delete': 'Xóa thành viên',
   // reservation_events through audit_feed: 'reservation.' || type.
   'reservation.created': 'Tạo đặt bàn',
   'reservation.status_changed': 'Đổi trạng thái đặt bàn',
@@ -37,6 +42,8 @@ const ENTITIES: Record<string, string> = {
   restaurant_booking: 'Quy tắc đặt bàn',
   booking_settings: 'Cài đặt đặt bàn',
   closure: 'Ngày đóng cửa',
+  member: 'Thành viên',
+  member_settings: 'Hạng và quà thành viên',
   // Email (phase 5): a staff.new recipient, the shared inbox (site_settings.email), "Gửi lại" on one email (R2).
   notification_recipient: 'Người nhận thông báo',
   site_settings: 'Cài đặt chung',

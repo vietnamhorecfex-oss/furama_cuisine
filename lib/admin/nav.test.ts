@@ -3,8 +3,10 @@ import { ADMIN_NAV, NAV_GROUPS, navFor, navGroupsFor } from './nav';
 
 describe('navFor', () => {
   it('shows each role only what its permissions open', () => {
-    expect(navFor('admin').map((i) => i.label)).toEqual(['Tổng quan', 'Đặt bàn', 'Nhà hàng', 'Nội dung', 'Thư viện', 'Bản dịch', 'Cài đặt đặt bàn', 'Thông báo email', 'AI', 'Nhân viên', 'Nhật ký']);
-    expect(navFor('editor').map((i) => i.label)).toEqual(['Tổng quan', 'Đặt bàn', 'Nhà hàng', 'Nội dung', 'Thư viện', 'Bản dịch']);
+    expect(navFor('admin').map((i) => i.label)).toEqual(['Tổng quan', 'Đặt bàn', 'Check-in', 'Thành viên', 'Nhà hàng', 'Nội dung', 'Thư viện', 'Bản dịch', 'Cài đặt đặt bàn', 'Thông báo email', 'Hạng và quà', 'AI', 'Nhân viên', 'Nhật ký']);
+    expect(navFor('editor').map((i) => i.label)).toEqual(['Tổng quan', 'Đặt bàn', 'Check-in', 'Thành viên', 'Nhà hàng', 'Nội dung', 'Thư viện', 'Bản dịch']);
+    // The overview sends the front desk on to its one screen.
+    expect(navFor('reception').map((i) => i.label)).toEqual(['Tổng quan', 'Check-in']);
   });
 });
 
@@ -13,15 +15,15 @@ describe('navGroupsFor', () => {
 
   it('gives an Admin all three headings, each with its own screens', () => {
     expect(shape('admin')).toEqual([
-      ['Vận hành', ['Tổng quan', 'Đặt bàn', 'Nhà hàng']],
+      ['Vận hành', ['Tổng quan', 'Đặt bàn', 'Check-in', 'Thành viên', 'Nhà hàng']],
       ['Web khách', ['Nội dung', 'Thư viện', 'Bản dịch']],
-      ['Hệ thống', ['Cài đặt đặt bàn', 'Thông báo email', 'AI', 'Nhân viên', 'Nhật ký']],
+      ['Hệ thống', ['Cài đặt đặt bàn', 'Thông báo email', 'Hạng và quà', 'AI', 'Nhân viên', 'Nhật ký']],
     ]);
   });
 
   it('drops the heading an Editor has nothing under', () => {
     expect(shape('editor')).toEqual([
-      ['Vận hành', ['Tổng quan', 'Đặt bàn', 'Nhà hàng']],
+      ['Vận hành', ['Tổng quan', 'Đặt bàn', 'Check-in', 'Thành viên', 'Nhà hàng']],
       ['Web khách', ['Nội dung', 'Thư viện', 'Bản dịch']],
     ]);
     expect(navGroupsFor('editor').map((g) => g.id)).toEqual(['ops', 'web']);

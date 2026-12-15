@@ -94,6 +94,7 @@ function StaffRow({ member }: { member: StaffItem }) {
         >
           <option value="admin">Admin</option>
           <option value="editor">Editor</option>
+          <option value="reception">Lễ tân</option>
         </select>
         {alertAt('role')}
       </td>

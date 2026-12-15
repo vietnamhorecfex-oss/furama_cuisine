@@ -4,13 +4,13 @@ import { EmailLayout, emailStyles } from './layout';
 export type StaffInvitationProps = {
   /** Full accept link, e.g. https://host/admin/accept-invite?token=… */
   acceptUrl: string;
-  role: 'admin' | 'editor';
+  role: keyof typeof roleLabelVi;
   inviterName: string;
   /** From INVITE_TTL_DAYS (lib/server/auth/lifetimes.ts), the lifetime staff_invitation enforces. */
   expiresInDays: number;
 };
 
-export const roleLabelVi = { admin: 'Quản trị viên', editor: 'Biên tập viên' } as const;
+export const roleLabelVi = { admin: 'Quản trị viên', editor: 'Biên tập viên', reception: 'Lễ tân' } as const;
 
 export const staffInvitationSubject = 'Lời mời tham gia quản trị Furama Dining World';
 

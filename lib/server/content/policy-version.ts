@@ -58,6 +58,24 @@ export async function currentPolicyVersion(db: Db, locale: string = DEFAULT_LOCA
 }
 
 /**
+ * The version a guest's consent records (SEC-3, R8-7): the one the page showed
+ * when the guest ticked the box, when legal_versions has that pair (a page
+ * opened before the policy changed counts under the wording the guest read);
+ * else the version in force for that language.
+ */
+export async function agreedPolicyVersion(
+  db: Db,
+  shown: { consentVersion: string | null; consentLocale: string | null; locale: string },
+): Promise<{ version: string; locale: string }> {
+  if (shown.consentVersion && shown.consentLocale) {
+    const { rowCount } = await db.query('SELECT 1 FROM legal_versions WHERE locale = $1 AND version = $2', [shown.consentLocale, shown.consentVersion]);
+    if (rowCount) return { version: shown.consentVersion, locale: shown.consentLocale };
+  }
+  const current = await currentPolicyVersion(db, shown.consentLocale ?? shown.locale);
+  return { version: current.version, locale: current.locale };
+}
+
+/**
  * Whether this deployment must not write agreed text (and so no new policy
  * version): a Preview shares production's database (2026-10-05) but hashes
  * the agreed text through its own branch's registry defaults, so its version

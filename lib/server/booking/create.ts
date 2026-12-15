@@ -9,7 +9,7 @@ import { UPCOMING_STATUSES } from '@/lib/reservations/lifecycle';
 import { newReference } from '@/lib/server/reference';
 import { guestLocale } from '@/lib/i18n/site-locales';
 import { venueNow, type IsoDate } from '@/lib/venue-time';
-import { currentPolicyVersion } from '@/lib/server/content/policy-version';
+import { agreedPolicyVersion } from '@/lib/server/content/policy-version';
 import type { ReservationRequest } from './input';
 import type { ReservationEffects } from './reservations';
 import { lockBookingDay, lockGuestPhoneDay } from './lock';
@@ -109,22 +109,6 @@ async function phoneDayFull(client: PoolClient, input: ReservationRequest): Prom
   return rows[0].n >= PHONE_DAY_LIMIT;
 }
 
-/**
- * The privacy policy version a booking records (SEC-3, R8-7): the one the
- * page showed when the guest ticked the box, when legal_versions has that
- * pair (a page opened before the policy changed books under the wording the
- * guest read); else the version in force for that language, which falls back
- * to English for a language without versions of its own (currentPolicyVersion).
- */
-async function consentFor(client: PoolClient, input: ReservationRequest): Promise<{ version: string; locale: string }> {
-  if (input.consentVersion && input.consentLocale) {
-    const { rowCount } = await client.query('SELECT 1 FROM legal_versions WHERE locale = $1 AND version = $2', [input.consentLocale, input.consentVersion]);
-    if (rowCount) return { version: input.consentVersion, locale: input.consentLocale };
-  }
-  const current = await currentPolicyVersion(client, input.consentLocale ?? input.locale);
-  return { version: current.version, locale: current.locale };
-}
-
 async function insertInTransaction(
   client: PoolClient,
   input: ReservationRequest,
@@ -148,7 +132,7 @@ async function insertInTransaction(
     return verdict;
   }
   const status = rules.autoConfirm ? 'confirmed' : 'requested';
-  const consent = await consentFor(client, input);
+  const consent = await agreedPolicyVersion(client, input);
   // search_text, version and updated_at come from the reservations_before_write trigger.
   const { rows } = await client.query<{ id: string }>(
     `INSERT INTO reservations
@@ -158,7 +142,7 @@ async function insertInTransaction(
              CASE WHEN $12 = 'confirmed' THEN now() END, 'web',
              -- The guest's language while guests can open it, else the default (guestLocale).
              $13,
-             -- The policy version and language the guest agreed to (consentFor).
+             -- The policy version and language the guest agreed to (agreedPolicyVersion).
              $14, $16, now(),
              -- R9, a soft link: the id came over the wire, and the guest may have switched
              -- restaurant or date since VIEW OFFER. Kept only for a published offer of this
