@@ -27,8 +27,10 @@ flutter build apk --release --split-per-abi --target-platform android-arm,androi
 
 Giữ lại `symbols/<phiên bản>` của mỗi bản đã phát (không nằm trong git): thiếu nó thì báo lỗi từ máy khách không đọc được (`flutter symbolize`). Bản theo chip có version code 1000/2000 + số build, nên bản một file cần `--build-number` như trên mới cài đè được.
 
+Khoá ký release: `android/key.properties` (không nằm trong git) chỉ tới file khoá; trên máy build hiện tại, cả hai ở `C:\tools\keystores\furama-dining`. Mất khoá hoặc mật khẩu là không cập nhật được app đã cài, nên phải có bản sao ở nơi khác. Thiếu `key.properties` thì APK release không được ký và không cài được. Các bản tới 0.6.1 ký bằng khoá debug: phải gỡ ra rồi mới cài được 0.6.2 trở đi.
+
 Giữ app nhẹ: ảnh kèm app là WebP; font đã cắt còn chữ Latin, tiếng Việt và ký hiệu (`fontTools.subset`), thay font thì cắt lại; thư viện native được nén trong `android/app/build.gradle.kts`, lên Google Play thì bỏ.
 
 Mặc định `API_BASE` là `https://furama-cuisine.vercel.app`; các route `/api/app/*` và `/api/reservations` phải được deploy trước.
 
-Chưa làm: trợ lý AI (màn "đề xuất" trong mockup — web chưa có AI cho khách), "Còn bàn tối nay" trên trang chủ (cần 1 lời gọi availability mỗi nhà hàng), tra mã FC- từ máy khác (chưa có API), iOS (cần Mac), khoá ký release (APK hiện ký bằng khoá debug).
+Chưa làm: trợ lý AI (màn "đề xuất" trong mockup — web chưa có AI cho khách), "Còn bàn tối nay" trên trang chủ (cần 1 lời gọi availability mỗi nhà hàng), tra mã FC- từ máy khác (chưa có API), iOS (cần Mac).
