@@ -18,6 +18,8 @@ test.beforeEach(async ({ page }) => {
   });
   page.on('pageerror', (e) => reactErrors.push(e.message));
   await page.addInitScript(() => sessionStorage.setItem('fc-intro-seen', '1'));
+  // The hero film can hold its connection open while it buffers, and networkidle then never comes.
+  await page.route('**/*.mp4', (route) => route.abort());
 });
 
 test.afterEach(() => {

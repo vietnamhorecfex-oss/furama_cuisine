@@ -70,7 +70,8 @@ export default defineConfig({
   testIgnore: /\/visual[^/]*\.spec\.ts$/,
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // 'github' names each failed test on the run's page; the job log needs a sign-in.
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }], ...(process.env.GITHUB_ACTIONS ? [['github'] as const] : [])] : 'list',
   use: {
     baseURL: external ?? `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
