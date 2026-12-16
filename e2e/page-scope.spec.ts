@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { serveImagesFromPublic } from './images';
 import { DETAIL_PATH, HOME_PATH } from './paths';
 
 /*
@@ -18,7 +19,9 @@ test.beforeEach(async ({ page }) => {
   });
   page.on('pageerror', (e) => reactErrors.push(e.message));
   await page.addInitScript(() => sessionStorage.setItem('fc-intro-seen', '1'));
-  // The hero film can hold its connection open while it buffers, and networkidle then never comes.
+  // Two tests wait for networkidle: a picture stuck in next start's optimizer (images.ts) or the hero film,
+  // which holds its connection open while it buffers, would keep it from coming.
+  await serveImagesFromPublic(page);
   await page.route('**/*.mp4', (route) => route.abort());
 });
 
