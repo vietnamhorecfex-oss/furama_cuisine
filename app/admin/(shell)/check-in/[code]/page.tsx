@@ -15,6 +15,7 @@ import { DESK_COOKIE } from '../desk';
 import { RowAction } from '../RowAction';
 import { CheckInForm } from './CheckInForm';
 import { EraseMember } from './EraseMember';
+import { RevokePoints } from './RevokePoints';
 
 // Request-time like the whole admin (app/admin/layout.tsx); also opts navigations between admin pages out of dev instant validation (instant-navigation.md:568).
 export const instant = false;
@@ -31,6 +32,8 @@ export default async function MemberCardPage({ params }: { params: Promise<{ cod
   const [on, { restaurants }, jar] = await Promise.all([membersEnabled(pool), loadDesk(pool), cookies()]);
   const last = jar.get(DESK_COOKIE)?.value ?? '';
   const open = member.rewards.filter((r) => !r.redeemedOn && !r.expired);
+  const canRevoke = roleCan(staff.role, { members: ['revoke'] });
+  const { points } = member;
   return (
     <>
       <PageHeader
@@ -48,6 +51,25 @@ export default async function MemberCardPage({ params }: { params: Promise<{ cod
       ) : (
         <p className="a-warn">Chương trình thành viên đang tắt, nên chưa check-in được.</p>
       )}
+      <section aria-labelledby="member-points" className="a-card-row">
+        <h2 id="member-points">{`Điểm: ${points.balance}`}</h2>
+        {points.expiring > 0 && points.expiringOn ? <p className="a-muted">{`${points.expiring} điểm hết hạn từ ${formatIsoDayVi(points.expiringOn)}.`}</p> : null}
+        {points.bills.length === 0 ? (
+          <p className="a-empty">Chưa có hóa đơn nào.</p>
+        ) : (
+          <ul className="a-mini-list a-mini-list--stack">
+            {points.bills.map((b) => (
+              <li key={b.id}>
+                <span className="a-mini-who">
+                  {b.revoked ? <s>{`${b.points} điểm`}</s> : `${b.points} điểm`}
+                  <small>{`${b.restaurantName} · HĐ ${b.billNo} · ${b.billVnd.toLocaleString('vi-VN')}đ · ${formatIsoDayVi(b.day)}${b.revoked ? ' · đã thu hồi' : ''}`}</small>
+                </span>
+                {canRevoke && b.revocable ? <RevokePoints id={b.id} name={`hóa đơn ${b.billNo}`} /> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <section aria-labelledby="member-gifts" className="a-card-row">
         <h2 id="member-gifts">{`Quà chưa dùng (${open.length})`}</h2>
         {open.length === 0 ? (

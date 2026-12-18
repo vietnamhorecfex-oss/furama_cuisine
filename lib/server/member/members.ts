@@ -4,6 +4,7 @@ import type { Db } from '@/db/client';
 import { tierFor, VISIT_WINDOW_MONTHS } from '@/lib/members/tiers';
 import { serviceDay } from '@/lib/reservations/lifecycle';
 import { insertAudit, withTransaction, type AuditActor } from '@/lib/server/audit';
+import { loadPoints, type MemberPoints } from './points';
 import { listTiers, type MemberTier } from './settings';
 
 /* A member's card: who they are, their tier, their gifts and their visits; and the few things they or staff may do to it. */
@@ -34,6 +35,7 @@ export type MemberCard = {
   tiers: MemberTier[];
   rewards: MemberReward[];
   history: MemberVisit[];
+  points: MemberPoints;
 };
 
 const HISTORY = 30;
@@ -63,7 +65,7 @@ export async function loadCard(db: Db, by: { id: string } | { code: string }, no
     [member.id],
   );
   const { current, next } = tierFor(tiers, member.visits);
-  return { ...member, tier: current, next, tiers, rewards: rewards.rows, history: history.rows };
+  return { ...member, tier: current, next, tiers, rewards: rewards.rows, history: history.rows, points: await loadPoints(db, member.id, now) };
 }
 
 /** `phone` is what the guest typed (unproved); a number proved by a code stays until a new one is proved. */

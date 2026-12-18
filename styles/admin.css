@@ -2643,6 +2643,27 @@ fieldset.a-field legend {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
+/* A row whose action needs words (a reason to type): the form under the row's text, the field and its button on one line. */
+.a-mini-list.a-mini-list--stack li {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.a-mini-list--stack form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+
+.a-mini-list--stack form input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.a-mini-list--stack form > :is(.a-field-error, .a-alert) {
+  flex-basis: 100%;
+}
+
 /* A guest's email has no space to break at. */
 .a-mini-who,
 .a-contact {

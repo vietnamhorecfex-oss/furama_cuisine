@@ -6,8 +6,9 @@ const form = (over: Record<string, string> = {}, extra: [string, string][] = [])
   const base: Record<string, string> = {
     token: '1',
     enabled: 'on',
-    'name.a': ' Hải Vân ', 'minVisits.a': '0', 'giftVi.a': 'Trà', 'giftEn.a': 'Tea', 'giftDays.a': '90',
-    'name.b': 'The Fan', 'minVisits.b': '3', 'giftVi.b': '', 'giftEn.b': '', 'giftDays.b': '90',
+    vndPerPoint: '10.000',
+    'name.a': ' Hải Vân ', 'minVisits.a': '0', 'giftVi.a': 'Trà', 'giftEn.a': 'Tea', 'giftDays.a': '90', 'pointRate.a': '1',
+    'name.b': 'The Fan', 'minVisits.b': '3', 'giftVi.b': '', 'giftEn.b': '', 'giftDays.b': '90', 'pointRate.b': '1,2',
     ...over,
   };
   f.append('tier', 'a');
@@ -24,10 +25,11 @@ describe('parseMemberSettings', () => {
       value: {
         token: '1',
         enabled: true,
+        vndPerPoint: 10_000,
         restaurantIds: ['the-fan', 'hura-izakaya'],
         tiers: [
-          { id: 'a', name: 'Hải Vân', minVisits: 0, giftVi: 'Trà', giftEn: 'Tea', giftDays: 90 },
-          { id: 'b', name: 'The Fan', minVisits: 3, giftVi: null, giftEn: null, giftDays: 90 },
+          { id: 'a', name: 'Hải Vân', minVisits: 0, giftVi: 'Trà', giftEn: 'Tea', giftDays: 90, pointRate: 1 },
+          { id: 'b', name: 'The Fan', minVisits: 3, giftVi: null, giftEn: null, giftDays: 90, pointRate: 1.2 },
         ],
       },
     });
@@ -39,6 +41,9 @@ describe('parseMemberSettings', () => {
     [{ 'minVisits.b': '' }, 'minVisits.b'],
     [{ 'giftEn.a': '' }, 'giftEn.a'],
     [{ 'name.b': ' ' }, 'name.b'],
+    [{ 'pointRate.b': '0,9' }, 'pointRate.b'],
+    [{ 'pointRate.b': '1.234' }, 'pointRate.b'],
+    [{ vndPerPoint: '500' }, 'vndPerPoint'],
   ])('refuses %j at its own field', (over, field) => {
     const r = form(over);
     expect(r.ok ? [] : Object.keys(r.fieldErrors)).toEqual([field]);

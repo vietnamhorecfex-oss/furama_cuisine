@@ -17,7 +17,7 @@ class Member extends ChangeNotifier {
   late SharedPreferences _prefs;
   String? _token;
 
-  /// GET /api/app/member: code, name, email, phone, visits, tier, next, tiers, rewards, history.
+  /// GET /api/app/member: code, name, email, phone, visits, tier, next, tiers, rewards, history, points.
   Json? card;
 
   bool get signedIn => card != null;
@@ -124,6 +124,17 @@ class Member extends ChangeNotifier {
   List<Json> _list(String key) =>
       ((card?[key] as List?) ?? const []).cast<Json>();
   List<Json> get tiers => _list('tiers');
+
+  /// balance, expiring, expiringOn, bills; a card kept from before points has none.
+  Json get points =>
+      (card?['points'] as Json?) ??
+      const {'balance': 0, 'expiring': 0, 'bills': []};
+
+  /// The bills that earned points, newest first; one staff took back is not the guest's to see.
+  List<Json> get bills => ((points['bills'] as List?) ?? const [])
+      .cast<Json>()
+      .where((b) => b['revoked'] != true)
+      .toList();
   List<Json> get history => _list('history');
 
   /// The gifts still to enjoy.

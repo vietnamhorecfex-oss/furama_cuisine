@@ -5,7 +5,7 @@ import { insertAudit, withTransaction, type AuditActor } from '@/lib/server/audi
 import { conflictBy, US, type Conflict } from '@/lib/server/conflict';
 
 /*
- * The programme's settings: the switch, the tiers with their gifts, and the
+ * The programme's settings: the switch, the points' rate, the tiers with their gifts and multipliers, and the
  * restaurants that take part. One screen (/admin/settings/members), one
  * token: member_settings.updated_at.
  */
@@ -18,12 +18,15 @@ export type MemberTier = {
   giftEn: string | null;
   /** How long a guest has to use the gift. */
   giftDays: number;
+  /** The tier's multiplier on a bill's points (1.00–3.00). */
+  pointRate: number;
 };
-export type MemberSettings = { enabled: boolean; token: string; tiers: MemberTier[]; restaurantIds: string[] };
+export type MemberSettings = { enabled: boolean; token: string; vndPerPoint: number; tiers: MemberTier[]; restaurantIds: string[] };
 
 export async function listTiers(db: Db): Promise<MemberTier[]> {
   const { rows } = await db.query<MemberTier>(
-    `SELECT id, name, min_visits AS "minVisits", gift_vi AS "giftVi", gift_en AS "giftEn", gift_days AS "giftDays"
+    `SELECT id, name, min_visits AS "minVisits", gift_vi AS "giftVi", gift_en AS "giftEn", gift_days AS "giftDays",
+            point_rate::float8 AS "pointRate"
        FROM member_tiers ORDER BY position`,
   );
   return rows;
@@ -40,7 +43,9 @@ export async function openTiers(db: Db): Promise<MemberTier[] | null> {
 }
 
 export async function getMemberSettings(db: Db): Promise<MemberSettings> {
-  const { rows } = await db.query<{ enabled: boolean; token: string }>(`SELECT enabled, ${US('updated_at')} AS token FROM member_settings`);
+  const { rows } = await db.query<{ enabled: boolean; token: string; vndPerPoint: number }>(
+    `SELECT enabled, ${US('updated_at')} AS token, vnd_per_point AS "vndPerPoint" FROM member_settings`,
+  );
   const taking = await db.query<{ id: string }>('SELECT restaurant_id AS id FROM member_restaurants ORDER BY 1');
   return { ...rows[0], tiers: await listTiers(db), restaurantIds: taking.rows.map((r) => r.id) };
 }
@@ -62,15 +67,16 @@ export async function saveMemberSettings(
     const known = new Set(before.tiers.map((t) => t.id));
     if (input.tiers.length !== known.size || input.tiers.some((t) => !known.has(t.id))) return { ok: false as const, code: 'not_found' as const };
 
-    await client.query('UPDATE member_settings SET enabled = $1, updated_at = now(), updated_by = $2', [input.enabled, actor.id]);
+    await client.query('UPDATE member_settings SET enabled = $1, vnd_per_point = $3, updated_at = now(), updated_by = $2', [input.enabled, actor.id, input.vndPerPoint]);
     for (const t of input.tiers) {
-      await client.query('UPDATE member_tiers SET name = $2, min_visits = $3, gift_vi = $4, gift_en = $5, gift_days = $6 WHERE id = $1', [
+      await client.query('UPDATE member_tiers SET name = $2, min_visits = $3, gift_vi = $4, gift_en = $5, gift_days = $6, point_rate = $7 WHERE id = $1', [
         t.id,
         t.name,
         t.minVisits,
         t.giftVi,
         t.giftEn,
         t.giftDays,
+        t.pointRate,
       ]);
     }
     await client.query('DELETE FROM member_restaurants');

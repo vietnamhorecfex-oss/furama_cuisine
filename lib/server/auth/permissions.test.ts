@@ -9,6 +9,7 @@ const BOTH: Permissions[] = [
   { schedule: ['read', 'update'] }, // service periods, capacity, closures
   { reservations: ['configure'] }, // per-restaurant booking switch and overrides
   { members: ['check-in', 'read'] }, // Furama members: the desk and the list
+  { members: ['revoke'] }, // a bill's points taken back (not the front desk)
 ];
 const ADMIN_ONLY: Permissions[] = [
   { reservations: ['auto-confirm'] },

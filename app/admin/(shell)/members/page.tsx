@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getPool } from '@/db/client';
 import { formatIsoDayVi } from '@/lib/admin/format';
+import { serviceDay } from '@/lib/reservations/lifecycle';
 import { requirePagePermission } from '@/lib/server/dal/session';
 import { listMembers } from '@/lib/server/member/members';
 import { MemberSearch } from '../check-in/MemberSearch';
@@ -17,10 +18,28 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
   const { sau } = await searchParams;
   const before = typeof sau === 'string' && /^\d{1,18}$/.test(sau) ? sau : null;
   const { rows, next } = await listMembers(getPool(), { before });
+  const today = serviceDay();
   return (
     <>
       <PageHeader title="Thành viên" lede="Khách đã tham gia trong app, mới nhất trước. Lượt: số lần check-in trong 12 tháng." />
       <MemberSearch />
+      <form className="a-card-row" method="get" action="/api/admin/points" aria-label="Báo cáo điểm">
+        <h2>Báo cáo điểm cho Finance</h2>
+        <div className="a-grid-form">
+          <div className="a-field">
+            <label htmlFor="points-from">Từ ngày</label>
+            <input id="points-from" name="from" type="date" defaultValue={`${today.slice(0, 8)}01`} required />
+          </div>
+          <div className="a-field">
+            <label htmlFor="points-to">Đến ngày</label>
+            <input id="points-to" name="to" type="date" defaultValue={today} required />
+          </div>
+        </div>
+        <p className="a-muted">Mọi hóa đơn quầy đã nhập, kể cả hóa đơn đã thu hồi, để đối soát với iPos. Tối đa 93 ngày một lần.</p>
+        <button className="a-btn a-btn--ghost" type="submit">
+          Tải CSV
+        </button>
+      </form>
       {rows.length === 0 ? (
         <p className="a-empty">Chưa có thành viên nào.</p>
       ) : (

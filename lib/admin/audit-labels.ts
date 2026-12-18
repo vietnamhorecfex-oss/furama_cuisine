@@ -25,6 +25,8 @@ const ACTIONS: Record<string, string> = {
   'member.check_in': 'Check-in thành viên',
   'member.check_in_cancel': 'Hủy check-in',
   'member.gift': 'Đổi quà thành viên',
+  'member.points': 'Tích điểm hóa đơn',
+  'member.points_revoke': 'Thu hồi điểm',
   'member.delete': 'Xóa thành viên',
   // reservation_events through audit_feed: 'reservation.' || type.
   'reservation.created': 'Tạo đặt bàn',

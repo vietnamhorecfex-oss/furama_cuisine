@@ -6,6 +6,7 @@ import { serviceDay } from '@/lib/reservations/lifecycle';
 import { insertAudit, withTransaction, type AuditActor } from '@/lib/server/audit';
 import { transitionReservation } from '@/lib/server/booking/reservations';
 import { COUNTED } from './members';
+import { billTaken, earnPoints } from './points';
 import { listTiers } from './settings';
 
 /*
@@ -13,11 +14,28 @@ import { listTiers } from './settings';
  * in. One check-in a day per restaurant, held by a unique index, so a second
  * scan counts nothing. Every write locks the member's row first: two desks
  * scanning the same card at once count and give gifts one after the other.
+ * A bill typed in with the scan earns points (./points.ts), at the tier the
+ * guest had before this visit; a second bill the same day earns too.
  */
 
 export type CheckInResult =
-  | { ok: true; data: { visits: number; tierName: string; tierUp: boolean; gifts: string[]; seated: string | null } }
+  | {
+      ok: true;
+      data: {
+        visits: number;
+        tierName: string;
+        tierUp: boolean;
+        gifts: string[];
+        seated: string | null;
+        /** The points the bill earned, or null without a bill. */
+        points: number | null;
+        /** With a second bill the same day: the first check-in's time (HH:MM), the visit not counted again. */
+        visitedAt: string | null;
+      };
+    }
   | { ok: false; code: 'not_found' }
+  /** This restaurant's bill number is on a card already. Nothing is written. */
+  | { ok: false; code: 'bill_taken' }
   /** Already checked in here today, at `at` (HH:MM in Da Nang). */
   | { ok: false; code: 'duplicate'; params: { at: string } };
 
@@ -34,7 +52,7 @@ async function countVisits(client: PoolClient, memberId: string, day: string): P
 export async function checkIn(
   pool: Pool,
   actor: AuditActor,
-  input: { memberCode: string; restaurantId: string },
+  input: { memberCode: string; restaurantId: string; bill?: { no: string; vnd: number } },
   now = new Date(),
 ): Promise<CheckInResult> {
   const day = serviceDay(now);
@@ -43,8 +61,13 @@ export async function checkIn(
     const memberId = await lockMember(client, 'code', input.memberCode);
     const takesPart = await client.query('SELECT 1 FROM member_restaurants, member_settings WHERE restaurant_id = $1 AND enabled', [input.restaurantId]);
     if (!memberId || !takesPart.rowCount) return { ok: false, code: 'not_found' };
+    if (input.bill && (await billTaken(client, input.restaurantId, input.bill.no))) return { ok: false, code: 'bill_taken' };
     const tiers = await listTiers(client);
     const before = await countVisits(client, memberId, day);
+    const earn = async () =>
+      input.bill
+        ? earnPoints(client, actor, { memberId, restaurantId: input.restaurantId, billNo: input.bill.no, billVnd: input.bill.vnd, rate: tierFor(tiers, before).current.pointRate }, now)
+        : null;
 
     const added = await client.query(
       `INSERT INTO member_check_ins (member_id, restaurant_id, service_day, at, staff_id, staff_name) VALUES ($1, $2, $3::date, $4, $5, $6)
@@ -57,7 +80,9 @@ export async function checkIn(
           WHERE member_id = $1 AND restaurant_id = $2 AND service_day = $3::date AND cancelled_at IS NULL`,
         [memberId, input.restaurantId, day],
       );
-      return { ok: false, code: 'duplicate', params: { at: rows[0].at } };
+      if (!input.bill) return { ok: false, code: 'duplicate', params: { at: rows[0].at } };
+      const tier = tierFor(tiers, before).current;
+      return { ok: true, memberId, data: { visits: before, tierName: tier.name, tierUp: false, gifts: [], seated: null, points: await earn(), visitedAt: rows[0].at } };
     }
 
     const visits = await countVisits(client, memberId, day);
@@ -72,10 +97,16 @@ export async function checkIn(
       if (given.rowCount) gifts.push(tier.giftVi);
     }
     await insertAudit(client, actor, { action: 'member.check_in', entityType: 'member', entityId: memberId, after: { restaurant: input.restaurantId, day } });
+    const points = await earn();
     const tier = tierFor(tiers, visits).current;
-    return { ok: true, memberId, data: { visits, tierName: tier.name, tierUp: tier.id !== tierFor(tiers, before).current.id, gifts, seated: null } };
+    return { ok: true, memberId, data: { visits, tierName: tier.name, tierUp: tier.id !== tierFor(tiers, before).current.id, gifts, seated: null, points, visitedAt: null } };
+  }).catch((err: unknown) => {
+    // Two desks typed the same bill for two cards at once: the unique index let one through, and the other wrote nothing.
+    if ((err as { constraint?: string }).constraint === 'member_points_bill_idx') return { ok: false as const, code: 'bill_taken' as const };
+    throw err;
   });
   if (!result.ok) return result;
+  if (result.data.visitedAt) return { ok: true, data: result.data };
   return { ok: true, data: { ...result.data, seated: await seatBooking(pool, actor, result.memberId!, input.restaurantId, now) } };
 }
 

@@ -83,11 +83,12 @@ const BOOKING_ACTIONS: Record<string, Record<string, { permission: object; edito
   'app/admin/(shell)/settings/booking/actions.ts': {
     saveSettings: { permission: { settings: ['update'] }, editor: false },
   },
-  // Furama members: the desk's actions, open to "Lễ tân" too; erasing a member is the Admin's.
+  // Furama members: the desk's actions, open to "Lễ tân" too; taking points back is the Editor's and Admin's; erasing a member is the Admin's.
   'app/admin/(shell)/check-in/actions.ts': {
     checkInMember: { permission: { members: ['check-in'] }, editor: true },
     cancelMemberCheckIn: { permission: { members: ['check-in'] }, editor: true },
     redeemMemberReward: { permission: { members: ['check-in'] }, editor: true },
+    revokeMemberPoints: { permission: { members: ['revoke'] }, editor: true },
     searchMembers: { permission: { members: ['check-in'] }, editor: true },
     eraseMember: { permission: { members: ['delete'] }, editor: false },
   },

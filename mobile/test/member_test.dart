@@ -8,6 +8,7 @@ import 'package:furama_dining/member.dart';
 import 'package:furama_dining/screens/member.dart';
 import 'package:furama_dining/screens/sign_in.dart';
 import 'package:furama_dining/state.dart';
+import 'package:furama_dining/util.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,8 +65,34 @@ Map<String, Object?> sampleCard(int visits) {
           'day': '2026-10-0$v',
         },
     ],
+    'points': {
+      'balance': visits * 20,
+      'expiring': 12,
+      'expiringOn': '2027-01-05',
+      'bills': [
+        _bill('2', 'Hura Izakaya', 43, revoked: false),
+        _bill('1', 'Thai Siam Kitchen', 50, revoked: true),
+      ],
+    },
   };
 }
+
+Map<String, Object?> _bill(
+  String id,
+  String where,
+  int points, {
+  required bool revoked,
+}) => {
+  'id': id,
+  'restaurantName': where,
+  'day': '2026-12-1$id',
+  'billNo': 'HD-$id',
+  'billVnd': points * 10000,
+  'points': points,
+  'expiresOn': '2027-12-1$id',
+  'revoked': revoked,
+  'revocable': !revoked,
+};
 
 void main() {
   late int visits;
@@ -180,6 +207,7 @@ void main() {
 
       expect(find.text('Trần Minh'), findsOneWidget);
       expect(find.text('Còn 1 lượt nữa lên The Fan'), findsOneWidget);
+      expect(find.text('40 điểm'), findsOneWidget);
 
       // The code stays up until the desk scans it; then the new tier and its gift are there by themselves.
       await tester.tap(find.text('MÃ CHECK-IN'));
@@ -242,6 +270,33 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
         await tester.pumpAndSettle();
         expect(member.signedIn, isFalse);
+      }, () => client);
+    },
+  );
+
+  testWidgets(
+    'the card’s page lists the bills that earned points, not one staff took back',
+    (tester) async {
+      await http.runWithClient(() async {
+        await open(tester, {});
+        await member.signIn('email', 'minh@example.test', '123456', {
+          'name': 'Trần Minh',
+          'phone': '',
+        });
+        final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+        nav.push(MaterialPageRoute<void>(builder: (_) => const MemberScreen()));
+        await tester.pumpAndSettle();
+        expect(find.text('40 điểm'), findsOneWidget);
+        expect(
+          find.text('12 điểm hết hạn từ ${shortDate('2027-01-05', 'vi')}'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('+43 · ${shortDate('2026-12-12', 'vi')}'),
+          findsOneWidget,
+        );
+        expect(find.text('Thai Siam Kitchen'), findsNothing);
+        await member.signOut();
       }, () => client);
     },
   );

@@ -12,6 +12,7 @@ const FIELDS = [
   { key: 'giftVi', label: 'Quà khi lên hạng (tiếng Việt)', type: 'text', wide: true },
   { key: 'giftEn', label: 'Quà khi lên hạng (tiếng Anh)', type: 'text', wide: true },
   { key: 'giftDays', label: 'Quà dùng trong (ngày)', type: 'number', wide: false },
+  { key: 'pointRate', label: 'Hệ số điểm (1–3)', type: 'text', wide: false },
 ] as const satisfies readonly { key: keyof MemberTier; label: string; type: string; wide: boolean }[];
 
 export function MembersForm({ settings: s, restaurants }: { settings: MemberSettings; restaurants: { id: string; name: string }[] }) {
@@ -27,6 +28,14 @@ export function MembersForm({ settings: s, restaurants }: { settings: MemberSett
           Mở chương trình thành viên cho khách trong app
         </label>
         <p className="a-muted">Chỉ mở khi chính sách bảo mật đã nói về chương trình này, và các nhà hàng đã đồng ý với phần quà bên dưới.</p>
+      </div>
+      <div className="a-card-row">
+        <div className="a-field">
+          <label htmlFor={`${uid}-vnd`}>Số tiền đủ điều kiện cho 1 điểm (đồng)</label>
+          <input id={`${uid}-vnd`} name="vndPerPoint" type="text" inputMode="numeric" defaultValue={s.vndPerPoint} aria-describedby={`${uid}-vnd-error`} aria-invalid={invalidField(state, 'vndPerPoint')} />
+          <FieldError state={state} name="vndPerPoint" id={`${uid}-vnd-error`} />
+        </div>
+        <p className="a-muted">Điểm của một hóa đơn: tiền món làm tròn xuống theo mức này, nhân hệ số của hạng khách đang có. Đổi mức chỉ áp dụng cho hóa đơn nhập sau đó.</p>
       </div>
       {s.tiers.map((tier) => (
         <fieldset className="a-card-row" key={tier.id}>

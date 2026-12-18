@@ -232,7 +232,14 @@ class _Card extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: 18),
+          Text(
+            t('points_n', {
+              'n': ((card['points'] as Json?)?['balance'] as int?) ?? 0,
+            }),
+            style: serif(24, color: gold),
+          ),
+          const SizedBox(height: 14),
           Text(
             t('visits_n', {'n': visits}),
             style: const TextStyle(color: onGreen, fontSize: 13),
@@ -608,6 +615,31 @@ class MemberScreen extends StatelessWidget {
               now: i == member.tierIndex,
             ),
           ),
+        heading(t('points')),
+        _Line(t('points'), t('points_n', {'n': member.points['balance']})),
+        if ((member.points['expiring'] as int? ?? 0) > 0 &&
+            member.points['expiringOn'] != null)
+          _Line(
+            '',
+            t('points_expiring', {
+              'n': member.points['expiring'],
+              'date': shortDate(
+                member.points['expiringOn'] as String,
+                app.lang,
+              ),
+            }),
+          ),
+        if (member.bills.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(t('points_empty'), style: softText),
+          )
+        else
+          for (final b in member.bills)
+            _Line(
+              b['restaurantName'] as String,
+              '+${b['points']} · ${shortDate(b['day'] as String, app.lang)}',
+            ),
         heading(t('history')),
         if (member.history.isEmpty)
           Text(t('history_empty'), style: softText)

@@ -14,6 +14,11 @@ const Tier = z
     giftVi: z.string().trim().max(160, 'Tối đa 160 ký tự.').transform((s) => s || null),
     giftEn: z.string().trim().max(160, 'Tối đa 160 ký tự.').transform((s) => s || null),
     giftDays: z.coerce.number({ error: 'Nhập số ngày.' }).int('Nhập số nguyên.').min(1, 'Ít nhất 1 ngày.').max(730, 'Tối đa 730 ngày.'),
+    pointRate: z.coerce
+      .number({ error: 'Nhập hệ số, ví dụ 1,2.' })
+      .min(1, 'Không nhỏ hơn 1.')
+      .max(3, 'Tối đa 3.')
+      .refine((r) => Number.isInteger(Math.round(r * 1e6) / 1e4), 'Tối đa hai chữ số thập phân.'),
   })
   .refine((t) => (t.giftVi === null) === (t.giftEn === null), { path: ['giftEn'], message: 'Nhập quà bằng cả hai ngôn ngữ, hoặc để trống cả hai.' });
 
@@ -21,6 +26,7 @@ const Settings = z
   .object({
     token: z.string().regex(/^\d+$/),
     enabled: z.boolean(),
+    vndPerPoint: z.coerce.number({ error: 'Nhập số tiền.' }).int('Nhập số nguyên.').min(1000, 'Ít nhất 1.000đ.').max(1_000_000, 'Tối đa 1.000.000đ.'),
     restaurantIds: z.array(z.string().min(1).max(64)).max(200),
     tiers: z.array(Tier).min(1),
   })
@@ -42,6 +48,7 @@ export function parseMemberSettings(
   const parsed = Settings.safeParse({
     token: text('token'),
     enabled: form.get('enabled') === 'on',
+    vndPerPoint: text('vndPerPoint').replace(/[.,\s]/g, '') || undefined,
     restaurantIds: form.getAll('restaurant').map(String),
     tiers: ids.map((id) => ({
       id,
@@ -51,6 +58,8 @@ export function parseMemberSettings(
       giftVi: text(`giftVi.${id}`),
       giftEn: text(`giftEn.${id}`),
       giftDays: text(`giftDays.${id}`).trim() || undefined,
+      // A Vietnamese keyboard writes 1,2.
+      pointRate: text(`pointRate.${id}`).trim().replace(',', '.') || undefined,
     })),
   });
   if (parsed.success) return { ok: true, value: parsed.data };

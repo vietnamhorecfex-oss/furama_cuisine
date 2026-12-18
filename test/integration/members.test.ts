@@ -6,6 +6,7 @@ import type { CodeMessage, CodeSenders } from '@/lib/server/member/channels';
 import { cancelCheckIn, checkIn, loadDesk, redeemReward } from '@/lib/server/member/check-in';
 import { memberOf, requestCode, signIn, signOut, type NewProfile } from '@/lib/server/member/login';
 import { deleteMember, findMembers, listMembers, loadCard, updateProfile } from '@/lib/server/member/members';
+import { pointsReport, revokePoints } from '@/lib/server/member/points';
 import { getMemberSettings, saveMemberSettings } from '@/lib/server/member/settings';
 import { addDays, venueNow } from '@/lib/venue-time';
 import { TEST_DATABASE_URL } from '../helpers/db';
@@ -55,7 +56,8 @@ const clean = async () => {
   await pool.query(`DELETE FROM reservations WHERE reference LIKE 'FC-MEMB%'`);
   await pool.query(`DELETE FROM audit_log WHERE entity_type IN ('member', 'member_settings')`);
   await pool.query(`DELETE FROM auth_rate_limit WHERE key LIKE '%/api/app/member/%'`);
-  await pool.query('UPDATE member_settings SET enabled = true');
+  await pool.query('UPDATE member_settings SET enabled = true, vnd_per_point = 10000');
+  await pool.query('UPDATE member_tiers SET point_rate = 1');
 };
 
 describe.skipIf(!TEST_DATABASE_URL)('members (database)', () => {
@@ -228,6 +230,75 @@ describe.skipIf(!TEST_DATABASE_URL)('members (database)', () => {
     });
   });
 
+  describe('points', () => {
+    const bill = (memberCode: string, no: string, vnd: number, restaurantId = 'the-fan', now?: Date) =>
+      checkIn(pool, LAN, { memberCode, restaurantId, bill: { no, vnd } }, now);
+    const balance = async (id: string) => (await loadCard(pool, { id }))!.points.balance;
+
+    it('a bill earns points at once, at the tier the guest had before this visit', async () => {
+      await pool.query(`UPDATE member_tiers SET point_rate = 1.2 WHERE id = 'the-fan'`);
+      const m = await join();
+      await past(m.id, 2);
+      // Two visits: still Hải Vân (×1) before this one, which makes it The Fan.
+      expect(await bill(m.code, 'HD-1', 368_000)).toMatchObject({ ok: true, data: { visits: 3, tierUp: true, points: 36, visitedAt: null } });
+      // A second bill the same day, now at The Fan's ×1.2; the visit is not counted again.
+      expect(await bill(m.code, 'HD-2', 368_000)).toMatchObject({ ok: true, data: { visits: 3, points: 43, visitedAt: expect.stringMatching(/^\d\d:\d\d$/) } });
+      expect((await loadCard(pool, { id: m.id }))!).toMatchObject({ visits: 3, points: { balance: 79, expiring: 0, bills: [{ billNo: 'HD-2', points: 43 }, { billNo: 'HD-1' }] } });
+    });
+
+    it('one bill number, one card: a second card is refused and nothing is written for it; another restaurant’s same number is its own', async () => {
+      const a = await join();
+      const b = await join('lan@example.test');
+      const both = await Promise.all([bill(a.code, '0042', 200_000), bill(b.code, '0042', 200_000)]);
+      expect(both.filter((r) => r.ok)).toHaveLength(1);
+      const refused = both.findIndex((r) => !r.ok);
+      expect(both[refused]).toEqual({ ok: false, code: 'bill_taken' });
+      const loser = refused === 0 ? a : b;
+      expect((await loadCard(pool, { id: loser.id }))!).toMatchObject({ visits: 0, points: { balance: 0, bills: [] } });
+      expect(await bill(loser.code, '0042', 200_000)).toEqual({ ok: false, code: 'bill_taken' });
+      expect((await bill(loser.code, '0042', 200_000, 'hura-izakaya')).ok).toBe(true);
+    });
+
+    it('an Editor takes a bill back within 7 days, with a reason; the number may then go on the right card', async () => {
+      const a = await join();
+      const b = await join('lan@example.test');
+      await bill(a.code, '77', 500_000);
+      const [entry] = (await loadCard(pool, { id: a.id }))!.points.bills;
+      expect(entry).toMatchObject({ points: 50, revoked: false, revocable: true });
+      const late = new Date(Date.now() + 8 * 86_400_000);
+      expect(await revokePoints(pool, LAN, { id: entry.id, reason: 'Sai thẻ' }, late)).toEqual({ ok: false, code: 'not_found' });
+      expect(await revokePoints(pool, LAN, { id: entry.id, reason: 'Sai thẻ' })).toEqual({ ok: true, data: null });
+      expect(await revokePoints(pool, LAN, { id: entry.id, reason: 'Sai thẻ' })).toEqual({ ok: false, code: 'not_found' });
+      expect((await loadCard(pool, { id: a.id }))!.points).toMatchObject({ balance: 0, bills: [{ revoked: true, revocable: false }] });
+      expect((await bill(b.code, '77', 500_000)).ok).toBe(true);
+      expect(await balance(b.id)).toBe(50);
+      const { rows } = await pool.query(`SELECT action FROM audit_log WHERE entity_type = 'member' AND action LIKE 'member.points%' ORDER BY id`);
+      expect(rows.map((r) => r.action)).toEqual(['member.points', 'member.points_revoke', 'member.points']);
+    });
+
+    it('points end 12 months after their bill, and the card warns 30 days before', async () => {
+      const m = await join();
+      await bill(m.code, 'OLD', 120_000);
+      await bill(m.code, 'NEW', 90_000, 'hura-izakaya');
+      await pool.query(`UPDATE member_points SET expires_at = now() + interval '10 days' WHERE bill_no = 'OLD'`);
+      expect((await loadCard(pool, { id: m.id }))!.points).toMatchObject({ balance: 21, expiring: 12, expiringOn: addDays(venueNow().date, 10) });
+      await pool.query(`UPDATE member_points SET expires_at = now() - interval '1 second' WHERE bill_no = 'OLD'`);
+      expect((await loadCard(pool, { id: m.id }))!.points).toMatchObject({ balance: 9, expiring: 0 });
+    });
+
+    it('Finance’s report lists every bill of the days asked, taken-back ones with who and why', async () => {
+      const m = await join();
+      await bill(m.code, 'R1', 250_000);
+      const [entry] = (await loadCard(pool, { id: m.id }))!.points.bills;
+      await revokePoints(pool, LAN, { id: entry.id, reason: 'Khách hoàn tiền' });
+      const today = venueNow().date;
+      expect(await pointsReport(pool, today, today)).toEqual([
+        expect.objectContaining({ billNo: 'R1', billVnd: 250_000, points: 25, memberCode: m.code, staff: 'Lan', revokedOn: today, revokedBy: 'Lan', reason: 'Khách hoàn tiền' }),
+      ]);
+      expect(await pointsReport(pool, addDays(today, -3), addDays(today, -1))).toEqual([]);
+    });
+  });
+
   it('staff find a card by code, email, phone or name; the list pages by the newest', async () => {
     const m = await join();
     await join('lan.anh@example.test');
@@ -238,12 +309,12 @@ describe.skipIf(!TEST_DATABASE_URL)('members (database)', () => {
     expect((await listMembers(pool, { limit: 1, before: page.next })).rows.map((r) => r.id)).toEqual([m.id]);
   });
 
-  it('erases a member whole: card, visits, gifts, sessions; the log keeps no name or address', async () => {
+  it('erases a member whole: card, visits, gifts, points, sessions; the log keeps no name or address', async () => {
     const m = await join();
-    await scan(m.code);
+    await checkIn(pool, LAN, { memberCode: m.code, restaurantId: 'the-fan', bill: { no: 'E1', vnd: 100_000 } });
     await updateProfile(pool, m.id, { name: 'Minh Trần', phone: null });
     expect(await deleteMember(pool, LAN, m.id)).toBe(true);
-    for (const t of ['members', 'member_check_ins', 'member_rewards', 'member_sessions', 'member_login_codes']) {
+    for (const t of ['members', 'member_check_ins', 'member_rewards', 'member_points', 'member_sessions', 'member_login_codes']) {
       expect((await pool.query(`SELECT count(*)::int AS n FROM ${t}`)).rows[0].n, t).toBe(0);
     }
     const log = JSON.stringify((await pool.query(`SELECT * FROM audit_log WHERE entity_type = 'member'`)).rows);

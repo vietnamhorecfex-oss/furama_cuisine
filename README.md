@@ -934,6 +934,29 @@ The programme itself stays **off** until an admin ticks it at
 account another role before going back to code older than 018: that code does
 not know the role and locks the account out.
 
+### Migration 019 (Furama Points)
+
+`019_member_points.sql` adds points to the member programme: the front desk
+types the iPos bill number and the eligible amount when it scans a card, and
+the bill earns points at once (10,000 VND a point, times the tier's
+multiplier, rounded down). An Editor or Admin takes a bill's points back within
+7 days, with a reason. Tiers still count visits. It only adds two columns with
+defaults and one table, in one transaction, and is safe to run again.
+
+**019 first, then the deploy.** The new code reads `member_settings.vnd_per_point`,
+`member_tiers.point_rate` and `member_points`: without 019 the member card, the
+desk and the app's card fail.
+
+- **Apply:** `DATABASE_URL_UNPOOLED=<production's direct URL> node scripts/migrate.mjs`
+  (it prints `✓ 019_member_points.sql`).
+- **Check:** `SELECT (SELECT vnd_per_point FROM member_settings) AS vnd, (SELECT min(point_rate) FROM member_tiers) AS rate, to_regclass('member_points') AS t`
+  returns `10000`, `1.00` and `member_points`.
+- **Before the desks use it:** Finance approves the rate and the multipliers
+  (`/admin/settings/members`), and checks the daily CSV against iPos
+  (`/admin/members` → "Tải CSV").
+
+**Rollback:** code older than 019 ignores the new columns and table; leave 019 in place.
+
 ### Content packs
 
 A content pack is a reviewed JSON file of edits to the content the migrations

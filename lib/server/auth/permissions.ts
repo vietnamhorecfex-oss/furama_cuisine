@@ -18,8 +18,8 @@ export const statement = {
   reservations: ['read', 'update', 'create', 'note', 'configure', 'auto-confirm', 'purge-test'],
   /** Service periods, capacity and closures. */
   schedule: ['read', 'update'],
-  /** Furama members: `check-in` = the front desk's screen; `read` = the list; `delete` = erase one for good. */
-  members: ['check-in', 'read', 'delete'],
+  /** Furama members: `check-in` = the front desk's screen; `read` = the list; `revoke` = take a bill's points back; `delete` = erase one for good. */
+  members: ['check-in', 'read', 'revoke', 'delete'],
   /** Booking, notification, AI and member settings. */
   settings: ['read', 'update'],
   /** The site-wide audit log (/admin/audit). Per-record history is content:read. */
@@ -32,7 +32,7 @@ const editorStatements = {
   content: ['read', 'update', 'restore', 'ai'],
   reservations: ['read', 'update', 'create', 'note', 'configure'],
   schedule: ['read', 'update'],
-  members: ['check-in', 'read'],
+  members: ['check-in', 'read', 'revoke'],
 } as const;
 
 export const editor = ac.newRole(editorStatements);
